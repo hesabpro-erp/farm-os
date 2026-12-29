@@ -106,12 +106,12 @@ export function fieldsPage({ t, lang, user, rows, stats, opts, filters, flash, e
       <div class="listing-thumb"><img src="${esc(p.photo)}" alt="${esc(dv(lang, p.name))}" loading="lazy" /><span class="chip chip-neutral">${esc(dv(lang, p.crop))}</span></div>
       <div class="listing-body">
         <div class="listing-top"><h3>${esc(dv(lang, p.name))}</h3>${statusChip(t, lang, p.status)}</div>
-        <div class="muted small">${esc(p.code)} · ${num1(lang, p.area)} ${esc(t('land.kpi_area'))} · ${esc(dv(lang, p.soil))} · ${esc(dv(lang, p.irrigation))}</div>
+        <div class="muted small"><bdi>${esc(p.code)}</bdi> · ${num1(lang, p.area)} ${esc(t('land.kpi_area'))} · ${esc(dv(lang, p.soil))} · ${esc(dv(lang, p.irrigation))}</div>
         <div class="listing-foot">
           <span class="muted">${num(lang, p.open_tasks)} ${esc(t('fields.open_tasks'))}</span>
           <b>${esc(t('fields.harvest_on'))} ${esc(dayMonth(lang, p.harvest_day))}</b>
         </div>
-        ${confirmForm(`/app/fields/${p.id}/delete`, t, `${t('fields.delete_q')} — ${p.name}`)}
+        <a class="btn btn-sm btn-quiet" href="/app/fields/${p.id}/delete">${esc(t('common.delete'))}</a>
       </div>
     </article>`).join('')}
   </div>` : `<div class="empty-state">${icon('leaf', 26)}<p>${esc(t('fields.empty'))}</p></div>`}`;
@@ -148,10 +148,10 @@ export function cropsPage({ t, lang, user, rows, stats, plots, flash, error, pat
       <div class="listing-thumb"><img src="${esc(c.photo)}" alt="${esc(dv(lang, c.name))}" loading="lazy" /><span class="chip chip-neutral">${esc(dv(lang, c.status))}</span></div>
       <div class="listing-body">
         <div class="listing-top"><h3>${esc(dv(lang, c.name))}</h3><span class="muted">${pct(lang, c.progress)}</span></div>
-        <div class="muted small">${esc(dv(lang, c.plot_name))} · ${num1(lang, c.area)} ${esc(t('land.kpi_area'))} · ${esc(c.ref)}</div>
+        <div class="muted small">${esc(dv(lang, c.plot_name))} · ${num1(lang, c.area)} ${esc(t('land.kpi_area'))} · <bdi>${esc(c.ref)}</bdi></div>
         <div class="progress"><i style="width:${Number(c.progress) || 0}%"></i></div>
         <div class="listing-foot"><span class="muted">${esc(t('crops.planted'))} ${esc(dayMonth(lang, c.planted_day))}</span><b>${esc(t('fields.harvest_on'))} ${esc(dayMonth(lang, c.expected_day))}</b></div>
-        ${confirmForm(`/app/crops/${c.id}/delete`, t, `${t('crops.delete_q')} — ${c.name}`)}
+        <a class="btn btn-sm btn-quiet" href="/app/crops/${c.id}/delete">${esc(t('common.delete'))}</a>
       </div>
     </article>`).join('')}
   </div>` : `<div class="empty-state">${icon('sprout', 26)}<p>${esc(t('crops.empty'))}</p></div>`}`;
@@ -211,14 +211,14 @@ export function tasksPage({ t, lang, user, rows, stats, opts, filters, plots, he
           <th class="ta-end">${esc(t('common.actions'))}</th>
         </tr></thead>
         <tbody>${rows.map((x) => `<tr>
-          ${td(t('tasks.tbl_ref'), `<span class="cell-strong">${esc(dv(lang, x.title))}</span><div class="muted small">${esc(x.ref)}</div>`)}
+          ${td(t('tasks.tbl_ref'), `<span class="cell-strong">${esc(dv(lang, x.title))}</span><div class="muted small"><bdi>${esc(x.ref)}</bdi></div>`)}
           ${td(t('dash.tbl_place'), esc(dv(lang, x.plot_name || x.herd_name) || '—'))}
           ${td(t('dash.tbl_staff'), esc(dv(lang, x.staff_name)))}
           ${td(t('dash.tbl_type'), esc(dv(lang, x.kind)))}
           ${td(t('dash.tbl_day'), esc(dayMonth(lang, x.due_day)), 'muted')}
           ${td(t('dash.tbl_priority'), statusChip(t, lang, x.priority))}
           ${td(t('dash.tbl_status'), statusChip(t, lang, x.status))}
-          ${td(t('common.actions'), confirmForm(`/app/tasks/${x.id}/delete`, t, `${t('tasks.delete_q')} — ${x.title}`), 'ta-end')}
+          ${td(t('common.actions'), `<a class="btn btn-sm btn-quiet" href="/app/tasks/${x.id}/delete">${esc(t('common.delete'))}</a>`, 'ta-end')}
         </tr>`).join('')}</tbody>
       </table>
     </div>
@@ -254,7 +254,7 @@ export function inputsPage({ t, lang, user, rows, stats, opts, filters, path }) 
           <th>${esc(t('dash.tbl_status'))}</th>
         </tr></thead>
         <tbody>${rows.map((i) => `<tr>
-          ${td(t('inputs.tbl_item'), `<span class="cell-strong">${esc(dv(lang, i.name))}</span><div class="muted small">${esc(i.code)}</div>`)}
+          ${td(t('inputs.tbl_item'), `<span class="cell-strong">${esc(dv(lang, i.name))}</span><div class="muted small"><bdi>${esc(i.code)}</bdi></div>`)}
           ${td(t('inputs.tbl_kind'), esc(dv(lang, i.kind)))}
           ${td(t('inputs.tbl_qty'), `${num(lang, i.qty)} ${esc(dv(lang, i.unit))}`)}
           ${td(t('inputs.tbl_cost'), esc(money(lang, i.unit_cost)), 'muted')}
@@ -332,7 +332,7 @@ export function pestsPage({ t, lang, user, rows, stats, opts, filters, path }) {
           <th>${esc(t('pests.tbl_status'))}</th>
         </tr></thead>
         <tbody>${rows.map((p) => `<tr>
-          ${td(t('pests.tbl_ref'), `<span class="cell-strong">${esc(p.ref)}</span>`)}
+          ${td(t('pests.tbl_ref'), `<span class="cell-strong"><bdi>${esc(p.ref)}</bdi></span>`)}
           ${td(t('pests.tbl_plot'), `${esc(dv(lang, p.plot_name))}<div class="muted small">${esc(dv(lang, p.crop))}</div>`)}
           ${td(t('pests.tbl_pest'), esc(dv(lang, p.pest)))}
           ${td(t('pests.tbl_sev'), statusChip(t, lang, p.severity))}
@@ -359,7 +359,7 @@ export function livestockPage({ t, lang, user, rows, stats, path }) {
       <div class="listing-thumb"><img src="${esc(h.photo)}" alt="${esc(dv(lang, h.name))}" loading="lazy" /><span class="chip chip-neutral">${esc(dv(lang, h.kind))}</span></div>
       <div class="listing-body">
         <div class="listing-top"><h3>${esc(dv(lang, h.name))}</h3>${statusChip(t, lang, h.health)}</div>
-        <div class="muted small">${esc(h.code)} · ${num(lang, h.head)} ${esc(t('livestock.head'))} · ${esc(dv(lang, h.location))}</div>
+        <div class="muted small"><bdi>${esc(h.code)}</bdi> · ${num(lang, h.head)} ${esc(t('livestock.head'))} · ${esc(dv(lang, h.location))}</div>
         <div class="listing-foot"><span class="muted">${esc(t('livestock.vaccine'))} ${esc(dayMonth(lang, h.vaccine_due))}</span><b>${esc(dv(lang, h.feed))}</b></div>
       </div>
     </article>`).join('')}
@@ -395,7 +395,7 @@ export function harvestPage({ t, lang, user, rows, stats, opts, filters, path })
           <th>${esc(t('harvest.tbl_status'))}</th>
         </tr></thead>
         <tbody>${rows.map((h) => `<tr>
-          ${td(t('harvest.tbl_ref'), `<span class="cell-strong">${esc(h.ref)}</span>`)}
+          ${td(t('harvest.tbl_ref'), `<span class="cell-strong"><bdi>${esc(h.ref)}</bdi></span>`)}
           ${td(t('harvest.tbl_crop'), esc(dv(lang, h.crop)))}
           ${td(t('harvest.tbl_plot'), esc(dv(lang, h.plot_name)), 'muted')}
           ${td(t('harvest.tbl_day'), esc(dayMonth(lang, h.day)), 'muted')}
@@ -431,7 +431,7 @@ export function financePage({ t, lang, user, data, path }) {
           <th>${esc(t('finance.tbl_note'))}</th>
         </tr></thead>
         <tbody>${data.rows.map((f) => `<tr>
-          ${td(t('finance.tbl_ref'), `<span class="cell-strong">${esc(f.ref)}</span>`)}
+          ${td(t('finance.tbl_ref'), `<span class="cell-strong"><bdi>${esc(f.ref)}</bdi></span>`)}
           ${td(t('finance.tbl_kind'), statusChip(t, lang, f.kind))}
           ${td(t('finance.tbl_cat'), esc(dv(lang, f.category)))}
           ${td(t('finance.tbl_amount'), esc(money(lang, f.amount)))}
@@ -559,7 +559,7 @@ export function adminPage({ t, lang, user, accounts, staff, settings, flash, err
           ${td(t('admin.tbl_email'), esc(a.email), 'muted')}
           ${td(t('admin.tbl_role'), `<span class="chip chip-neutral">${esc(roleLabel(a.role))}</span>`)}
           ${td(t('admin.tbl_job'), esc(dv(lang, a.job_title)), 'muted')}
-          ${td(t('common.actions'), a.id === user.id ? '<span class="muted small">—</span>' : confirmForm(`/app/admin/users/${a.id}/delete`, t, `${t('admin.delete_q')} — ${a.email}`), 'ta-end')}
+          ${td(t('common.actions'), a.id === user.id ? '<span class="muted small">—</span>' : `<a class="btn btn-sm btn-quiet" href="/app/admin/users/${a.id}/delete">${esc(t('common.delete'))}</a>`, 'ta-end')}
         </tr>`).join('')}</tbody>
       </table>
     </div>

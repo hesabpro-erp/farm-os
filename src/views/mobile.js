@@ -84,7 +84,7 @@ export function ownerApp({ t, lang, kpis, harvests, fin, crops, flash, path = '/
   </div>`).join('')}
 
   <div class="m-list-title">${esc(t('m.last_harvest'))}</div>
-  ${harvests.map((h) => `<div class="m-row"><div class="grow">${esc(dv(lang, h.crop))}<div class="muted small">${esc(h.ref)} · ${esc(dayMonth(lang, h.day))}</div></div><span class="m-pill">${num1(lang, h.tons)} ${esc(t('harvest.tons'))}</span></div>`).join('')}
+  ${harvests.map((h) => `<div class="m-row"><div class="grow">${esc(dv(lang, h.crop))}<div class="muted small"><bdi>${esc(h.ref)}</bdi> · ${esc(dayMonth(lang, h.day))}</div></div><span class="m-pill">${num1(lang, h.tons)} ${esc(t('harvest.tons'))}</span></div>`).join('')}
 
   <form method="post" action="/m/client/report" class="m-form">
     <button class="m-btn" type="submit">${esc(t('m.request_report'))}</button>

@@ -11,6 +11,7 @@ import { landingPage } from './src/views/landing.js';
 import { loginPage } from './src/views/login.js';
 import * as admin from './src/views/admin.js';
 import { fieldApp, ownerApp, accountPage } from './src/views/mobile.js';
+import { noticePage, confirmPage, doc, esc } from './src/views/layout.js';
 import { todayIso, dayMonth } from './src/format.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -68,6 +69,34 @@ const sendHtml = (res, html, status = 200) => {
   res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8' });
   res.end(html);
 };
+
+// Nothing from the exception reaches the page. It is logged here, and the
+// operator gets a titled page with one sentence: what is still linked, what
+// value is taken, or that something unexpected happened.
+function failure(res, t, lang, user, err) {
+  console.error(err);
+  const msg = String((err && err.message) || '');
+  const linked = /FOREIGN KEY/i.test(msg);
+  const duplicate = /UNIQUE/i.test(msg);
+  const notAllowed = /CHECK/i.test(msg);
+  const lead = linked ? t('del.failed_lead') : duplicate ? t('del.dup_lead') : notAllowed ? t('del.check_lead') : t('del.generic_lead');
+  const status = linked || duplicate || notAllowed ? 409 : 500;
+  const heading = t('del.failed_title');
+  const body = user
+    ? noticePage({ t, lang, user, title: heading, heading, message: lead, backHref: '/app' })
+    : doc({ lang, t, title: `${heading} · ${t('brand.name')}`, body: `<main class="section"><h1>${esc(heading)}</h1><p>${esc(lead)}</p><p><a class="btn" href="/">${esc(t('nf.home'))}</a></p></main>` });
+  sendHtml(res, body, status);
+}
+
+function notFoundPage({ t, lang, user, backHref = '/app', backLabel, heading = t('del.notfound_title'), message = t('del.notfound_lead') }) {
+  return user
+    ? noticePage({ t, lang, user, title: heading, heading, message, backHref, backLabel })
+    : doc({ lang, t, title: `${heading} · ${t('brand.name')}`, body: `<main class="section"><h1>${esc(heading)}</h1><p>${esc(message)}</p><p><a class="btn" href="/">${esc(t('nf.home'))}</a></p></main>` });
+}
+
+function blockedPage({ t, lang, user, message, backHref, backLabel }) {
+  return noticePage({ t, lang, user, title: t('del.blocked_title'), heading: t('del.blocked_title'), message, backHref, backLabel });
+}
 
 function serveStatic(req, res, pathname) {
   const file = path.join(PUBLIC_DIR, pathname.replace(/^\/+/, ''));
@@ -189,7 +218,7 @@ const server = http.createServer(async (req, res) => {
       if (user.role !== 'admin') return redirect(res, homeFor(user));
       const pagePath = pathname + (url.search || '');
 
-      if (pathname === '/app') {
+    if (pathname === '/app') {
         const strip = [];
         const pl = q.plots();
         const hd = q.herds().filter((h) => h.kind !== 'دواجن');
@@ -233,9 +262,23 @@ const server = http.createServer(async (req, res) => {
         return redirect(res, '/app/fields?msg=fields.created');
       }
       const plotDelete = pathname.match(/^\/app\/fields\/(\d+)\/delete$/);
-      if (plotDelete && req.method === 'POST') {
-        q.deletePlot(Number(plotDelete[1]));
-        return redirect(res, '/app/fields?msg=fields.deleted');
+      if (plotDelete) {
+        const id = Number(plotDelete[1]);
+        const plot = one('SELECT * FROM plots WHERE id = ?', id);
+        const back = { backHref: '/app/fields', backLabel: t('fields.title') };
+        if (!plot) return sendHtml(res, notFoundPage({ t, lang, user, ...back }), 404);
+        const dep = q.plotDependents(id);
+        if (dep.total > 0) {
+          const parts = [['crops', 'del.n_crops'], ['tasks', 'del.n_tasks'], ['irrigation', 'del.n_irrigation'], ['pests', 'del.n_pests'], ['harvest', 'del.n_harvest']]
+            .filter(([k]) => dep[k] > 0).map(([k, key]) => (dep[k] === 1 ? t(`${key}_1`) : `${dep[k]} ${t(key)}`)).join(' · ');
+          const message = t('del.plot_blocked').replace('{name}', plot.name).replace('{n}', String(dep.total)).replace('{parts}', parts);
+          return sendHtml(res, blockedPage({ t, lang, user, message, ...back }), 409);
+        }
+        if (req.method === 'POST') {
+          q.deletePlot(id);
+          return redirect(res, '/app/fields?msg=fields.deleted');
+        }
+        return sendHtml(res, confirmPage({ t, lang, user, title: t('del.title'), heading: t('del.title'), message: `${t('fields.delete_q')} — ${plot.name}`, action: `/app/fields/${id}/delete`, ...back }));
       }
 
       // crop cycles -------------------------------------------------------
@@ -263,9 +306,16 @@ const server = http.createServer(async (req, res) => {
         return redirect(res, '/app/crops?msg=crops.created');
       }
       const cropDelete = pathname.match(/^\/app\/crops\/(\d+)\/delete$/);
-      if (cropDelete && req.method === 'POST') {
-        q.deleteCrop(Number(cropDelete[1]));
-        return redirect(res, '/app/crops?msg=crops.deleted');
+      if (cropDelete) {
+        const id = Number(cropDelete[1]);
+        const crop = one('SELECT * FROM crops WHERE id = ?', id);
+        const back = { backHref: '/app/crops', backLabel: t('crops.title') };
+        if (!crop) return sendHtml(res, notFoundPage({ t, lang, user, ...back }), 404);
+        if (req.method === 'POST') {
+          q.deleteCrop(id);
+          return redirect(res, '/app/crops?msg=crops.deleted');
+        }
+        return sendHtml(res, confirmPage({ t, lang, user, title: t('del.title'), heading: t('del.title'), message: `${t('crops.delete_q')} — ${crop.name}`, action: `/app/crops/${id}/delete`, ...back }));
       }
 
       // tasks -------------------------------------------------------------
@@ -295,9 +345,16 @@ const server = http.createServer(async (req, res) => {
         return redirect(res, '/app/tasks?msg=tasks.created');
       }
       const taskDelete = pathname.match(/^\/app\/tasks\/(\d+)\/delete$/);
-      if (taskDelete && req.method === 'POST') {
-        q.deleteTask(Number(taskDelete[1]));
-        return redirect(res, '/app/tasks?msg=tasks.deleted');
+      if (taskDelete) {
+        const id = Number(taskDelete[1]);
+        const task = one('SELECT * FROM tasks WHERE id = ?', id);
+        const back = { backHref: '/app/tasks', backLabel: t('tasks.title') };
+        if (!task) return sendHtml(res, notFoundPage({ t, lang, user, ...back }), 404);
+        if (req.method === 'POST') {
+          q.deleteTask(id);
+          return redirect(res, '/app/tasks?msg=tasks.deleted');
+        }
+        return sendHtml(res, confirmPage({ t, lang, user, title: t('del.title'), heading: t('del.title'), message: `${t('tasks.delete_q')} — ${task.title}`, action: `/app/tasks/${id}/delete`, ...back }));
       }
 
       if (pathname === '/app/inputs') {
@@ -367,17 +424,21 @@ const server = http.createServer(async (req, res) => {
         return redirect(res, '/app/admin?msg=admin.added');
       }
       const userDelete = pathname.match(/^\/app\/admin\/users\/(\d+)\/delete$/);
-      if (userDelete && req.method === 'POST') {
+      if (userDelete) {
         const id = Number(userDelete[1]);
         const target = one('SELECT * FROM users WHERE id = ?', id);
-        if (!target) return redirect(res, '/app/admin?err=admin.err_fields');
-        if (id === user.id) return redirect(res, '/app/admin?err=admin.err_self');
-        if (target.role === 'admin' && q.countAdmins() <= 1) return redirect(res, '/app/admin?err=admin.err_last_admin');
-        q.deleteUser(id);
-        return redirect(res, '/app/admin?msg=admin.deleted');
+        const back = { backHref: '/app/admin', backLabel: t('admin.title') };
+        if (!target) return sendHtml(res, notFoundPage({ t, lang, user, ...back }), 404);
+        if (id === user.id) return sendHtml(res, blockedPage({ t, lang, user, message: t('admin.err_self'), ...back }), 409);
+        if (target.role === 'admin' && q.countAdmins() <= 1) return sendHtml(res, blockedPage({ t, lang, user, message: t('admin.err_last_admin'), ...back }), 409);
+        if (req.method === 'POST') {
+          q.deleteUser(id);
+          return redirect(res, '/app/admin?msg=admin.deleted');
+        }
+        return sendHtml(res, confirmPage({ t, lang, user, title: t('del.title'), heading: t('del.title'), message: `${t('admin.delete_q')} — ${target.email}`, action: `/app/admin/users/${id}/delete`, ...back }));
       }
 
-      sendHtml(res, `<p>404</p>`, 404);
+      sendHtml(res, user ? notFoundPage({ t, lang, user, heading: t('nf.title'), message: t('nf.lead'), backHref: '/app', backLabel: t('del.back') }) : doc({ lang, t, title: `${t('nf.title')} · ${t('brand.name')}`, body: `<main class="section"><h1>${esc(t('nf.title'))}</h1><p>${esc(t('nf.lead'))}</p><p><a class="btn" href="/app">${esc(t('del.back'))}</a></p></main>` }), 404);
       return;
     }
 
@@ -419,8 +480,7 @@ const server = http.createServer(async (req, res) => {
 
     sendHtml(res, `<p>404</p>`, 404);
   } catch (e) {
-    console.error(e);
-    sendHtml(res, `<p>500</p>`, 500);
+    failure(res, t, lang, user, e);
   }
 });
 

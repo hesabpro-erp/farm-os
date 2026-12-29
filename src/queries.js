@@ -266,20 +266,21 @@ export function createPlot(input) {
   return res.lastInsertRowid;
 }
 
+export function plotDependents(id) {
+  const n = (sql) => one(sql, id).n;
+  const crops = n('SELECT count(*) AS n FROM crops WHERE plot_id = ?');
+  const tasks = n('SELECT count(*) AS n FROM tasks WHERE plot_id = ?');
+  const irrigation = n('SELECT count(*) AS n FROM irrigation WHERE plot_id = ?');
+  const pests = n('SELECT count(*) AS n FROM pests WHERE plot_id = ?');
+  const harvest = n('SELECT count(*) AS n FROM harvest WHERE plot_id = ?');
+  return { crops, tasks, irrigation, pests, harvest, total: crops + tasks + irrigation + pests + harvest };
+}
+
+// A plot is never deleted over its children: the caller refuses while anything
+// still points at it. If a race slips through, the foreign key refuses and the
+// failure handler turns that into a sentence.
 export function deletePlot(id) {
-  db.exec('BEGIN');
-  try {
-    run('DELETE FROM harvest WHERE plot_id = ?', id);
-    run('DELETE FROM pests WHERE plot_id = ?', id);
-    run('DELETE FROM irrigation WHERE plot_id = ?', id);
-    run('DELETE FROM tasks WHERE plot_id = ?', id);
-    run('DELETE FROM crops WHERE plot_id = ?', id);
-    run('DELETE FROM plots WHERE id = ?', id);
-    db.exec('COMMIT');
-  } catch (e) {
-    db.exec('ROLLBACK');
-    throw e;
-  }
+  run('DELETE FROM plots WHERE id = ?', id);
 }
 
 export function createCrop(input) {
