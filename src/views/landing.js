@@ -31,8 +31,8 @@ export function landingPage({ t, lang, kpis, series, strip, crops, inputs, setti
           <a class="btn btn-outline" href="#crops">${esc(t('land.cta_tour'))}</a>
         </div>
         <div class="hero-stats">
-          <div><b>${num(lang, kpis.area)}</b><span>${esc(t('land.kpi_area'))}</span></div>
-          <div><b>${num(lang, kpis.head)}</b><span>${esc(t('land.kpi_head'))}</span></div>
+          <div><b>${num(lang, kpis.area)}</b><span>${esc(t('land.kpi_area'))}</span><i>${esc(t('land.kpi_area_scope').replace('{n}', num(lang, kpis.plots)))}</i></div>
+          <div><b>${num(lang, kpis.head)}</b><span>${esc(t('land.kpi_head'))}</span><i>${esc(t('land.kpi_head_scope').replace('{n}', num(lang, kpis.herds)))}</i></div>
           <div><b>${num1(lang, kpis.tons)}</b><span>${esc(t('land.kpi_tons'))}</span></div>
         </div>
         <p class="hero-note">${esc(t('land.feddan_note'))}</p>

@@ -7,7 +7,9 @@ export function kpis() {
   const month = todayIso(0).slice(0, 7);
   const tons = one('SELECT coalesce(sum(tons),0) AS s FROM harvest WHERE substr(day,1,7) = ?', month).s;
   const openTasks = one("SELECT count(*) AS n FROM tasks WHERE status <> 'منجز'").n;
-  return { area, head, tons: Math.round(tons * 10) / 10, openTasks };
+  const plots = one('SELECT count(*) AS n FROM plots').n;
+  const herds = one("SELECT count(*) AS n FROM herds WHERE kind <> 'دواجن'").n;
+  return { area, head, tons: Math.round(tons * 10) / 10, openTasks, plots, herds };
 }
 
 export function dailySeries(days = 14) {
