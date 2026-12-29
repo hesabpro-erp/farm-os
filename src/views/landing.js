@@ -4,12 +4,17 @@ import { dv } from '../i18n.js';
 
 function revenueChart(lang, t, series) {
   const max = Math.max(...series.map((s) => s.value), 1);
+  const first = series[0];
+  const mid = series[Math.floor(series.length / 2)];
+  const last = series[series.length - 1];
   return `<div class="mini-chart" role="img" aria-label="${esc(t('land.chart_note'))}">
     ${series.map((s) => {
       const h = Math.max(12, Math.round((s.value / max) * 100));
       return `<span style="height:${h}%" title="${esc(dayMonth(lang, s.day))} · ${esc(money(lang, s.value))}"></span>`;
     }).join('')}
-  </div>`;
+  </div>
+  <div class="mini-axis"><span>${esc(dayMonth(lang, first.day))}</span><span>${esc(dayMonth(lang, mid.day))}</span><span>${esc(dayMonth(lang, last.day))}</span></div>
+  <div class="mini-legend"><span class="sw"></span>${esc(t('land.chart_legend'))}</div>`;
 }
 
 export function landingPage({ t, lang, kpis, series, strip, crops, inputs, settings }) {
@@ -30,6 +35,7 @@ export function landingPage({ t, lang, kpis, series, strip, crops, inputs, setti
           <div><b>${num(lang, kpis.head)}</b><span>${esc(t('land.kpi_head'))}</span></div>
           <div><b>${num1(lang, kpis.tons)}</b><span>${esc(t('land.kpi_tons'))}</span></div>
         </div>
+        <p class="hero-note">${esc(t('land.feddan_note'))}</p>
       </div>
       <div class="hero-panel">
         <div class="panel-head">

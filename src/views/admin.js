@@ -4,14 +4,19 @@ import { dv } from '../i18n.js';
 
 function chart(lang, t, series, { height = 260 } = {}) {
   const max = Math.max(...series.map((s) => s.value), 1);
-  return `<div class="chart" style="height:${height}px" role="img">
-    ${series.map((s) => {
+  // Three marks only: first, middle and last point of the series, in the same
+  // format the tooltip uses. No other bar carries a number or a date.
+  const marks = new Set([0, Math.floor(series.length / 2), series.length - 1]);
+  return `<div class="chart" style="height:${height}px" role="img" aria-label="${esc(t('dash.chart_legend'))}">
+    ${series.map((s, i) => {
       const h = Math.max(6, Math.round((s.value / max) * 100));
-      return `<div class="col"><div class="val">${esc(money(lang, s.value))}</div>
+      const marked = marks.has(i);
+      return `<div class="col"><div class="val">${marked ? esc(money(lang, s.value)) : ''}</div>
         <div class="bar" style="height:${h}%" title="${esc(dayMonth(lang, s.day))} · ${esc(money(lang, s.value))}"></div>
-        <div class="col-x">${esc(dayMonth(lang, s.day))}</div></div>`;
+        <div class="col-x">${marked ? esc(dayMonth(lang, s.day)) : ''}</div></div>`;
     }).join('')}
-  </div>`;
+  </div>
+  <div class="chart-legend"><span class="sw"></span>${esc(t('dash.chart_legend'))}</div>`;
 }
 
 // Options rendered with the current language label but the Arabic value posted.

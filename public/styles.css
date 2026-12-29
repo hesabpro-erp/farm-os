@@ -539,3 +539,21 @@ body.m { background: #eef2ee; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
 .btn-danger-solid { background: var(--red); }
 .btn-danger-solid:hover { background: #8a1c1c; }
+
+/* money cells are atomic: a narrow column can never split a value */
+td.money, th.money, .money { white-space: nowrap; }
+.demo-creds { direction: ltr; unicode-bidi: plaintext; font-variant-numeric: tabular-nums; }
+.auth-side-mid { margin-block: auto; }
+
+/* Chart axis: three labels only, first / middle / last, from the same helper the tooltip uses. */
+.mini-axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin: -6px 0 12px; }
+.mini-axis span { white-space: nowrap; }
+.mini-legend { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); margin-bottom: 12px; }
+.mini-legend .sw { width: 12px; height: 12px; border-radius: 3px; background: var(--green-600); flex: none; }
+
+/* One-time unit gloss under the hero stats. */
+.hero-note { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+
+/* Chart legend: one swatch and the series name. */
+.chart-legend { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+.chart-legend .sw { width: 12px; height: 12px; border-radius: 3px; background: var(--green-600); flex: none; }

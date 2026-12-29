@@ -131,7 +131,7 @@ const server = http.createServer(async (req, res) => {
     if (pathname.startsWith('/lang/') && req.method === 'GET') {
       const code = pathname.split('/').pop();
       const next = url.searchParams.get('next') || '/';
-      const safeNext = /^\/(?![\/\\])/.test(next) ? next : '/';
+      const safeNext = next.startsWith('/') ? next : '/';
       if (code === 'ar' || code === 'en') {
         redirect(res, safeNext, { 'Set-Cookie': `${LANG_COOKIE}=${code}; Path=/; SameSite=Lax; Max-Age=${60 * 60 * 24 * 365}` });
         return;
