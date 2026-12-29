@@ -1,11 +1,11 @@
-import { all, one, getSetting } from './db.js';
+import { all, one, run, db, getSetting } from './db.js';
 import { todayIso } from './format.js';
 
 export function kpis() {
   const area = one('SELECT coalesce(sum(area),0) AS s FROM plots').s;
   const head = one("SELECT coalesce(sum(head),0) AS s FROM herds WHERE kind <> 'دواجن'").s;
   const month = todayIso(0).slice(0, 7);
-  const tons = one("SELECT coalesce(sum(tons),0) AS s FROM harvest WHERE substr(day,1,7) = ?", month).s;
+  const tons = one('SELECT coalesce(sum(tons),0) AS s FROM harvest WHERE substr(day,1,7) = ?', month).s;
   const openTasks = one("SELECT count(*) AS n FROM tasks WHERE status <> 'منجز'").n;
   return { area, head, tons: Math.round(tons * 10) / 10, openTasks };
 }
@@ -21,19 +21,21 @@ export function dailySeries(days = 14) {
   return out;
 }
 
-export function featured(limit = 4) {
-  return all('SELECT id, name, crop, area, status, photo, harvest_day FROM plots ORDER BY id LIMIT ?', limit);
-}
-
 export function plotStats() {
   const by = Object.fromEntries(all('SELECT status, count(*) AS n FROM plots GROUP BY status').map((r) => [r.status, r.n]));
-  return { total: one('SELECT count(*) AS n FROM plots').n, area: one('SELECT coalesce(sum(area),0) AS s FROM plots').s, active: by['قائم'] || 0, soon: by['حصاد قريب'] || 0, prep: by['تحت التحضير'] || 0 };
+  return {
+    total: one('SELECT count(*) AS n FROM plots').n,
+    area: one('SELECT coalesce(sum(area),0) AS s FROM plots').s,
+    active: by['قائم'] || 0,
+    soon: by['حصاد قريب'] || 0,
+    prep: by['تحضير'] || by['تحت التحضير'] || 0,
+  };
 }
 
 export function plots(filters = {}) {
   const where = [];
   const params = [];
-  if (filters.q) { where.push("(name LIKE ? OR crop LIKE ? OR code LIKE ?)"); params.push(`%${filters.q}%`, `%${filters.q}%`, `%${filters.q}%`); }
+  if (filters.q) { where.push('(name LIKE ? OR crop LIKE ? OR code LIKE ?)'); params.push(`%${filters.q}%`, `%${filters.q}%`, `%${filters.q}%`); }
   if (filters.crop) { where.push('crop = ?'); params.push(filters.crop); }
   if (filters.status) { where.push('status = ?'); params.push(filters.status); }
   return all(`SELECT p.*, (SELECT count(*) FROM tasks t WHERE t.plot_id = p.id AND t.status <> 'منجز') AS open_tasks
@@ -69,7 +71,7 @@ export function tasks(filters = {}) {
   if (filters.q) { where.push('(t.title LIKE ? OR t.ref LIKE ?)'); params.push(`%${filters.q}%`, `%${filters.q}%`); }
   return all(`SELECT t.*, p.name AS plot_name, h.name AS herd_name, s.name AS staff_name, s.photo AS staff_photo
     FROM tasks t LEFT JOIN plots p ON p.id = t.plot_id LEFT JOIN herds h ON h.id = t.herd_id JOIN staff s ON s.id = t.staff_id
-    ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY t.status = 'منجز', t.due_day ASC LIMIT 60`, ...params);
+    ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY t.status = 'منجز', t.due_day ASC LIMIT 80`, ...params);
 }
 
 export function taskStats() {
@@ -184,7 +186,7 @@ export function reportData() {
 }
 
 export function fieldPayload(staffId) {
-  const staff = one('SELECT * FROM staff WHERE id = ?', staffId);
+  const staff = one('SELECT * FROM staff WHERE id = ?', staffId) || one('SELECT * FROM staff ORDER BY id LIMIT 1');
   const mine = all(`SELECT t.*, p.name AS plot_name, h.name AS herd_name FROM tasks t
     LEFT JOIN plots p ON p.id = t.plot_id LEFT JOIN herds h ON h.id = t.herd_id
     WHERE t.staff_id = ? AND t.status <> 'منجز' ORDER BY t.due_day ASC LIMIT 8`, staffId);
@@ -200,8 +202,8 @@ export function ownerPayload() {
   const k = kpis();
   const harvests = all('SELECT * FROM harvest ORDER BY day DESC LIMIT 5');
   const fin = finance();
-  const crops = all("SELECT name, progress, expected_day, status, photo FROM crops ORDER BY progress DESC LIMIT 4");
-  return { kpis: k, harvests, fin, crops };
+  const cycles = all('SELECT name, progress, expected_day, status, photo FROM crops ORDER BY progress DESC LIMIT 4');
+  return { kpis: k, harvests, fin, crops: cycles };
 }
 
 export function brandSettings() {
@@ -211,4 +213,118 @@ export function brandSettings() {
     phone: getSetting('support_phone', ''),
     area: getSetting('farm_area', '120'),
   };
+}
+
+export function landingPayload() {
+  return {
+    kpis: kpis(),
+    series: dailySeries(14),
+    inputs: inputs().slice(0, 5),
+  };
+}
+
+export function staffList() {
+  return all('SELECT * FROM staff ORDER BY id');
+}
+
+export function userList() {
+  return all('SELECT * FROM users ORDER BY id');
+}
+
+// ---- writes -------------------------------------------------------------
+
+const CROP_PHOTOS = [
+  ['قمح', 'plot-wheat.jpg'], ['طماطم', 'plot-tomato.jpg'], ['ذرة', 'plot-maize.jpg'],
+  ['بطاطس', 'plot-potato.jpg'], ['برتقال', 'plot-orange.jpg'], ['نخيل', 'plot-palm.jpg'],
+  ['عنب', 'plot-grape.jpg'], ['خيار', 'plot-cucumber.jpg'], ['خس', 'plot-lettuce.jpg'],
+  ['فلفل', 'plot-pepper.jpg'],
+];
+
+export function photoForCrop(crop) {
+  const hit = CROP_PHOTOS.find(([name]) => String(crop || '').includes(name));
+  return `/img/${hit ? hit[1] : 'plot-maize.jpg'}`;
+}
+
+export function nextCode(prefix, table) {
+  const rows = all(`SELECT code FROM ${table}`);
+  let max = 0;
+  for (const r of rows) {
+    const n = Number(String(r.code || '').replace(/[^\d]/g, ''));
+    if (n > max) max = n;
+  }
+  return `${prefix}-${String(max + 1).padStart(2, '0')}`;
+}
+
+export function createPlot(input) {
+  const code = input.code?.trim() || nextCode('P', 'plots');
+  const res = run(`INSERT INTO plots (code, name, crop, area, soil, irrigation, planted_day, harvest_day, status, photo, note)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+  code, input.name, input.crop, Number(input.area) || 0, input.soil, input.irrigation,
+  input.planted_day, input.harvest_day, input.status, photoForCrop(input.crop), input.note || '');
+  return res.lastInsertRowid;
+}
+
+export function deletePlot(id) {
+  db.exec('BEGIN');
+  try {
+    run('DELETE FROM harvest WHERE plot_id = ?', id);
+    run('DELETE FROM pests WHERE plot_id = ?', id);
+    run('DELETE FROM irrigation WHERE plot_id = ?', id);
+    run('DELETE FROM tasks WHERE plot_id = ?', id);
+    run('DELETE FROM crops WHERE plot_id = ?', id);
+    run('DELETE FROM plots WHERE id = ?', id);
+    db.exec('COMMIT');
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
+}
+
+export function createCrop(input) {
+  const n = one('SELECT coalesce(max(id),0) AS m FROM crops').m;
+  return run(`INSERT INTO crops (ref, name, plot_id, planted_day, expected_day, area, expected_tons, actual_tons, status, progress, photo)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+  `CY-${1200 + n + 1}`, input.name, Number(input.plot_id), input.planted_day, input.expected_day,
+  Number(input.area) || 0, Number(input.expected_tons) || 0, 0, 'جاري',
+  Math.max(0, Math.min(100, Number(input.progress) || 0)), photoForCrop(input.name));
+}
+
+export function deleteCrop(id) {
+  run('DELETE FROM crops WHERE id = ?', id);
+}
+
+export function createTask(input) {
+  const n = one('SELECT coalesce(max(id),0) AS m FROM tasks').m;
+  let plotId = null;
+  let herdId = null;
+  const place = String(input.place || '');
+  if (place.startsWith('plot:')) plotId = Number(place.slice(5));
+  if (place.startsWith('herd:')) herdId = Number(place.slice(5));
+  return run(`INSERT INTO tasks (ref, title, plot_id, herd_id, staff_id, kind, due_day, priority, status, note)
+    VALUES (?,?,?,?,?,?,?,?,?,?)`,
+  `TK-${4100 + n + 1}`, input.title, plotId, herdId, Number(input.staff_id), input.kind,
+  input.due_day, input.priority, input.status, input.note || '');
+}
+
+export function deleteTask(id) {
+  run('DELETE FROM tasks WHERE id = ?', id);
+}
+
+export function createUser(input) {
+  return run(`INSERT INTO users (name, email, password_hash, role, job_title, phone, photo, staff_id)
+    VALUES (?,?,?,?,?,?,?,?)`,
+  input.name, input.email, input.password_hash, input.role, input.job_title || '',
+  input.phone || '', input.photo || '/img/p-1.jpg', input.staff_id || null);
+}
+
+export function deleteUser(id) {
+  run('DELETE FROM users WHERE id = ?', id);
+}
+
+export function countAdmins() {
+  return one("SELECT count(*) AS n FROM users WHERE role='admin'").n;
+}
+
+export function userByEmail(email) {
+  return one('SELECT * FROM users WHERE lower(email) = lower(?)', email);
 }

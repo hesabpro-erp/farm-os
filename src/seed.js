@@ -59,7 +59,7 @@ function body() {
 
   const cropCycles = [
     ['قمح', 1, 'crop-wheat.jpg', 24, 96], ['طماطم', 2, 'crop-tomato.jpg', 18, 140],
-    ['ذرة', 3, 'crop-maize.jpg', 16, 64], ['بطاطس', 4, 'crop-potato.jpg', 14, 42],
+    ['ذرة', 3, 'crop-maize.jpg', 16, 64], ['بطاطس', 4, 'hv-potato.jpg', 14, 42],
     ['برتقال', 5, 'crop-orange.jpg', 12, 120], ['عنب', 7, 'crop-grape.jpg', 9, 72],
     ['نخيل بلح', 6, 'crop-palm.jpg', 10, 90], ['خيار', 8, 'crop-cucumber.jpg', 7, 36],
   ];
@@ -148,7 +148,7 @@ function body() {
   for (const h of harvests) {
     fRef += 1;
     run('INSERT INTO finance (ref, kind, category, amount, day, note) VALUES (?,?,?,?,?,?)',
-      `FN-${fRef}`, 'إيراد', 'بيع محصول', h.revenue, h.day, `${h.crop} — ${h.tons} طن`);
+      `FN-${fRef}`, 'إيراد', 'بيع محصول', h.revenue, h.day, h.crop);
   }
   // daily produce sales over the last 14 days so the dashboard chart has real movement
   for (let i = 0; i < 14; i++) {

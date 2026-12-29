@@ -1,86 +1,92 @@
 # Farm OS — فارم أو إس
 
-لوحة تحكم عربية كاملة لإدارة المزرعة: الحقول، دورات المحاصيل، المهام، المدخلات، الري، الآفات، المواشي، الحصاد، المالية والتقارير — مع تطبيق المشرف الميداني وتطبيق المالك.
+Bilingual (Arabic / English) farm management system: marketing site, admin dashboard,
+field supervisor phone app and owner phone app. Node 22 + `node:sqlite`, no dependencies.
 
-App 16 from the 20-app dashboard catalogue. RTL Arabic UI throughout, including the sidebar.
+نظام إدارة مزرعة كامل بالعربي والإنجليزي: موقع تعريفي، لوحة تحكم للإدارة، تطبيق المشرف
+الميداني وتطبيق المالك — Node 22 وSQLite، بدون أي حزم خارجية.
 
-## التشغيل
+## التشغيل / Run
 
 ```bash
 node server.js            # http://localhost:3000
+PORT=3100 node server.js  # any port
 ```
 
-Node 22+, zero dependencies. قاعدة البيانات SQLite عبر `node:sqlite` وبتتبني وتتزرع تلقائيًا أول مرة (10 حقول، 8 دورات محاصيل، 46 مهمة، 5 قطعان، حصاد ومالية).
+The SQLite database is created and seeded on first run (`data/farm.db`).
+`npm run reset` wipes it and reseeds.
 
-## حسابات التجربة
+## حسابات الدخول / Demo accounts
 
 | الدور | البريد | كلمة المرور | بعد الدخول |
 | --- | --- | --- | --- |
-| مدير المزرعة | admin@farmos.app | admin1234 | /app |
-| مشرف ميداني | agent@farmos.app | agent1234 | /m/agent |
-| مالك المزرعة | client@farmos.app | client1234 | /m/client |
+| مدير المزرعة / Farm manager | admin@farmos.app | admin1234 | /app |
+| مشرف ميداني / Field supervisor | agent@farmos.app | agent1234 | /m/agent |
+| مالك المزرعة / Farm owner | client@farmos.app | client1234 | /m/client |
 
-روابط دخول سريعة: `/login/demo/admin`, `/login/demo/agent`, `/login/demo/client`.
+Quick links: `/login/demo/admin`, `/login/demo/agent`, `/login/demo/client`.
+These accounts are seeded exactly as before; new accounts created from
+Administration can sign in immediately with the password set there.
 
-## الشاشات
+## اللغة / Language
 
-| # | المسار | الشاشة |
+- One dictionary module (`src/i18n.js`) with two complete tables behind a single `t()` helper.
+  Every visible string — landing, login, dashboard, tables, filters, empty states, toasts,
+  validation messages, chart labels and tooltips, phone apps — comes from it.
+- The «English / عربي» pill is a real switch (`/lang/en`, `/lang/ar`). It writes a cookie and
+  returns to the page you were on, so the choice survives navigation and reload. `?lang=en`
+  works too and also persists.
+- Numbers, currency (`ج.م` / `EGP`) and dates (`29 ديسمبر 2026` / `29 Dec 2026`) format per
+  language; seeded record values (crops, fields, herds, staff, categories) are translated too.
+- `<html lang dir>` flips, and the layout mirrors with CSS logical properties: sidebar side,
+  icon side, table column order, form order, drawer direction.
+
+## CRUD
+
+| ما يمكن إضافته | المسار | الحذف |
 | --- | --- | --- |
-| 01 | `/` | الصفحة الرئيسية (hero، 120 فدان / 340 رأس / 18 طن، فئات المزرعة، الأسعار) |
-| 02 | `/login` | تسجيل الدخول |
-| 03 | `/app` | لوحة التحكم — مؤشرات + رسم 14 يوم + آخر النشاط + مهام قادمة |
-| 04 | `/app/fields` | الحقول — 10 حقول بالمساحة والمحصول ونوع الري |
-| 05 | `/app/crops` | دورات المحاصيل — 8 دورات بنسبة تقدم وموعد حصاد |
-| 06 | `/app/tasks` | المهام — 46 مهمة بالمشرف والنوع والأولوية |
-| 07 | `/app/inputs` | المدخلات — بذور وأسمدة ومبيدات ووقود مع حد إعادة الطلب |
-| 08 | `/app/irrigation` | الري — جدول لكل حقل بالمصدر والساعات |
-| 09 | `/app/pests` | الآفات — 12 بلاغ رصد بدرجة الإصابة والعلاج |
-| 10 | `/app/livestock` | المواشي — 5 قطعان (أبقار، عجول، أغنام، ماعز، دواجن) |
-| 11 | `/app/harvest` | الحصاد — سجل الأطنان والسعر والإيراد |
-| 12 | `/app/finance` | المالية — إيراد ومصروف وصافي |
-| 13 | `/app/reports` | التقارير — شهري، حسب المحصول، المصروفات، أعلى الحقول |
-| 14 | `/app/admin` | الإدارة — إعدادات المزرعة والحسابات |
-| 15 | `/m/agent` | تطبيق المشرف الميداني — المهام، ري، تطعيم، صورة من الحقل، تسجيل نشاط |
-| 16 | `/m/client` | تطبيق المالك — المساحة والرأس والإنتاج، المالية، دورات المحاصيل، آخر الحصاد |
+| الحقول (السجل الأساسي) | `POST /app/fields` | `POST /app/fields/:id/delete` (cascades crops, tasks, irrigation, pests, harvest) |
+| دورات المحاصيل | `POST /app/crops` | `POST /app/crops/:id/delete` |
+| المهام | `POST /app/tasks` | `POST /app/tasks/:id/delete` |
+| الحسابات والصلاحيات | `POST /app/admin/users` | `POST /app/admin/users/:id/delete` |
 
-## البيانات
+Every destructive action opens a confirmation dialog first. Account rules: an admin cannot
+delete the account they are signed in with, and the last remaining admin cannot be deleted.
+New accounts can sign in immediately with the password set in the form.
 
-كل الأرقام استعلامات حقيقية على قاعدة البيانات:
+## الشاشات / Routes
 
-- 120 فدان على 10 حقول (8 قائم، 1 حصاد قريب، 1 تحت التحضير)
-- 340 رأس ماشية (120 أبقار، 60 عجول، 110 أغنام، 50 ماعز) + 1,200 دواجن في عنبر منفصل
-- إنتاج الشهر 18 طن بالضبط من 5 عمليات حصاد، وإجمالي الموسم 137 طن
-- 46 مهمة (11 مفتوحة، 7 قيد التنفيذ، 28 منجزة)، 8 دورات محاصيل، 12 بلاغ آفات
-- إيراد الموسم 1,743,743 ج، مصروفات 893,394 ج، صافي 850,349 ج
-- أسعار الفئات: مزرعة صغيرة 1,200 / متوسطة 2,900 / كبيرة 5,400 ج/شهر
-- أسماء عربية وأرقام مصرية وفدان وأسعار بالجنيه
+| المسار | الشاشة |
+| --- | --- |
+| `/` | الصفحة الرئيسية — hero، مؤشرات، أهم المحاصيل والقطعان، دورات المحاصيل، المواشي، المخزن، الأنظمة، تواصل |
+| `/login` | تسجيل الدخول |
+| `/app` | لوحة التحكم — مؤشرات + إيراد ١٤ يوم + آخر النشاط + مهام قادمة |
+| `/app/fields` | الحقول — ١٠ حقول + إضافة وحذف |
+| `/app/crops` | دورات المحاصيل — إضافة وحذف |
+| `/app/tasks` | المهام — ٤٦ مهمة + إضافة وحذف + فلترة |
+| `/app/inputs` | المدخلات وحد إعادة الطلب |
+| `/app/irrigation` | جدول الري |
+| `/app/pests` | رصد الآفات |
+| `/app/livestock` | القطعان والحظائر |
+| `/app/harvest` | سجل الحصاد |
+| `/app/finance` | الحركة المالية |
+| `/app/reports` | التقارير |
+| `/app/admin` | الإدارة — إعدادات المزرعة، فريق المزرعة، الحسابات والصلاحيات |
+| `/m/agent` | تطبيق المشرف الميداني (+ `/m/agent/account`) |
+| `/m/client` | تطبيق المالك (+ `/m/client/account`) |
 
-## التصميم
+## التصميم / Design
 
-- اللون الأساسي أخضر `#1b6435` مع شريط جانبي أخضر غامق `#14532d`، واللمسة الثانية بني `#a2540a` (زي الموكاب: أعمدة خضراء/بنية بالتبادل، CTA بني)
-- خط عربي محلي (بدون طلبات خارجية)، أيقونات SVG — مفيش إيموجي في HTML
-- مقياس مسافات واحد وحدود دائرية موحّدة
-- متجاوب: 390 / 768 / 1024 / 1440 / 1920 — القائمة الجانبية بتتحول لشريط أفقي على الموبايل والتابلت، وكروت المؤشرات بتفضل في سطر واحد
+- Palette: green `#1b6435` / `#14532d` with an earth accent `#a2540a`; one spacing and type scale.
+- One logo lockup (inline SVG mark + wordmark) in the site header, the sidebar, the login card
+  and both phone apps. Favicon kept at `public/favicon.svg`.
+- Inline SVG icons only, no emoji anywhere, no external requests (fonts and photos are local).
+- Responsive: 375 / 768 / 1280 / 1920 verified; wide tables become stacked cards on phones,
+  the dashboard sidebar becomes a drawer, the phone apps are built for 390.
 
-## الصور
-
-صور حقيقية من Pexels محفوظة محليًا في `public/img/` (5.1 MB، مش hotlinked)، وكل عنصر له صورة مختلفة:
-
-- حقول: قمح 7825037، طماطم 5012854، ذرة 1382102، بطاطس 2253416، برتقال 14785588، نخيل 17606770، عنب 5600673، خيار 15876332، خس 4750271، فلفل 16511757
-- محاصيل: 33135612، 5005518، 33117776، 10970006، 13639133، 37976423، 31737296
-- مواشي: أبقار 11679513، عجول 11357088، أغنام 19285442، ماعز 17230111، دواجن 17765441
-- مدخلات: 25974981، 31673795، 11678428، 5503229، 4956961، 17765487
-- حصاد: 38578150، 32506154، 8369485، 9912131، 21958122، 29798199
-- معدات: 21711143، 7532304، 6020273
-- أشخاص: 39146022، 21567730، 33533970، 38502205، 10084677، 28593639
-
-## السكربتات
+## الفحص واللقطات / Audits
 
 ```bash
-bash scripts/screenshot.sh   # 21 لقطة في docs/screenshots
-bash scripts/audit.sh        # فحص المسارات لكل دور + عمليات POST (28 فحص)
+bash scripts/audit.sh        # every route for every role, both languages, plus the write paths
+bash scripts/screenshot.sh   # 36 screenshots into docs/screenshots (needs a server on :3100)
 ```
-
-## التقنية
-
-Node 22 (ESM) + `node:http` + `node:sqlite` + HTML/CSS مُولّد على السيرفر. جلسات بكوكيز موقّعة، وصلاحيات الأدوار متحقق منها على السيرفر لكل مسار (`/app` للمدير، `/m/agent` للمشرف، `/m/client` للمالك).

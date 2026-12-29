@@ -1,114 +1,164 @@
-import { doc, publicNav, publicFooter, esc, icon } from './layout.js';
-import { num, arDayMonth } from '../format.js';
+import { doc, publicNav, publicFooter, esc, icon, logo } from './layout.js';
+import { num, num1, money, dayMonth, pct } from '../format.js';
+import { dv } from '../i18n.js';
 
-function bigChart(series) {
+function revenueChart(lang, t, series) {
   const max = Math.max(...series.map((s) => s.value), 1);
-  return `<div class="aq-bars">
+  return `<div class="mini-chart" role="img" aria-label="${esc(t('land.chart_note'))}">
     ${series.map((s) => {
-      const h = Math.max(14, Math.round((s.value / max) * 100));
-      return `<span class="${s.alt ? 'alt' : ''}" style="height:${h}%" title="${esc(arDayMonth(s.day))} · ${esc(num(s.tons))} طن"></span>`;
+      const h = Math.max(12, Math.round((s.value / max) * 100));
+      return `<span class="${s.alt ? 'alt' : ''}" style="height:${h}%" title="${esc(dayMonth(lang, s.day))} · ${esc(money(lang, s.value))}"></span>`;
     }).join('')}
   </div>`;
 }
 
-export function landingPage({ kpis, series, strip, crops, plans }) {
-  const body = `${publicNav({ active: 'الرئيسية' })}
-<main id="top">
+export function landingPage({ t, lang, kpis, series, strip, crops, inputs, settings }) {
+  const body = `${publicNav({ t, lang, path: '/' })}
+<main>
   <section class="hero">
-    <div class="hero-inner">
+    <div class="hero-grid">
       <div class="hero-copy">
-        <h1>مزرعتك تحت السيطرة<br />من موبايلك</h1>
-        <p>نظام سهل وسريع على الكمبيوتر والموبايل، بالعربي والإنجليزي.</p>
+        <span class="eyebrow">${icon('sprout', 15)}${esc(t('land.eyebrow'))}</span>
+        <h1>${esc(t('land.h1'))}</h1>
+        <p class="lead">${esc(t('land.lead'))}</p>
         <div class="hero-actions">
-          <a class="btn btn-cta" href="/login">جرّب دلوقتي</a>
-          <a class="btn btn-ghost" href="#crops">شاهد العرض</a>
+          <a class="btn btn-primary" href="/login">${esc(t('land.cta_login'))}</a>
+          <a class="btn btn-outline" href="#crops">${esc(t('land.cta_tour'))}</a>
+        </div>
+        <div class="hero-stats">
+          <div><b>${num(lang, kpis.area)}</b><span>${esc(t('land.kpi_area'))}</span></div>
+          <div><b>${num(lang, kpis.head)}</b><span>${esc(t('land.kpi_head'))}</span></div>
+          <div><b>${num1(lang, kpis.tons)}</b><span>${esc(t('land.kpi_tons'))}</span></div>
         </div>
       </div>
-      <div class="hero-card">
-        <div class="mini-grid">
-          <div class="mini-kpi"><div class="v">${num(kpis.area)}</div><div class="l">فدان</div></div>
-          <div class="mini-kpi"><div class="v">${num(kpis.head)}</div><div class="l">رأس ماشية</div></div>
-          <div class="mini-kpi"><div class="v">${num(kpis.tons)} طن</div><div class="l">إنتاج الشهر</div></div>
+      <div class="hero-panel">
+        <div class="panel-head">
+          <span>${esc(t('land.chart_note'))}</span>
+          <b>${esc(money(lang, series.reduce((a, s) => a + s.value, 0)))}</b>
         </div>
-        ${bigChart(series.slice(-12))}
-      </div>
-    </div>
-    <div class="hero-phone">
-      <div class="phone-mock">
-        <div class="phone-screen">
-          <div class="phone-head">سجل الحقل</div>
-          <div class="phone-rows">
-            ${strip.map((s) => `<div class="phone-row"><span>${esc(s.title)}</span><img class="phone-av" src="${esc(s.photo)}" alt="" loading="lazy" /></div>`).join('')}
-          </div>
+        ${revenueChart(lang, t, series)}
+        <div class="panel-foot">
+          ${strip.slice(0, 2).map((s) => `<div class="panel-row"><img src="${esc(s.photo)}" alt="" loading="lazy" /><span>${esc(dv(lang, s.title))}</span><i>${esc(dv(lang, s.meta))}</i></div>`).join('')}
         </div>
       </div>
     </div>
   </section>
 
-  <section class="products-strip" id="crops">
-    <div class="strip-inner">
-      <div class="strip-head"><h2>فئات المزرعة</h2><p>أهم المحاصيل والقطعان دلوقتي — بحالتها الحقيقية.</p></div>
-      <div class="strip-cards">
-        ${strip.map((s) => `<div class="product-card">
-          <div class="product-thumb"><img src="${esc(s.photo)}" alt="${esc(s.title)}" loading="lazy" /></div>
-          <h4>${esc(s.title)}</h4>
-          <div class="sub">${esc(s.sub)}</div>
-          <div class="price">${esc(s.meta)}</div>
-        </div>`).join('')}
-      </div>
-    </div>
-  </section>
-
-  <section class="section" style="padding-top:0">
+  <section class="section" id="crops">
     <div class="section-head">
-      <h2>دورات المحاصيل الجارية</h2>
-      <p>${esc(num(crops.length))} دورة مفتوحة على ${esc(num(kpis.area))} فدان، مع موعد الحصاد المتوقع.</p>
+      <h2>${esc(t('land.strip_title'))}</h2>
+      <p>${esc(t('land.strip_sub'))}</p>
     </div>
-    <div class="cards-4">
-      ${crops.map((c) => `<article class="listing-card">
-        <div class="listing-thumb"><img src="${esc(c.photo)}" alt="${esc(c.name)}" loading="lazy" /><span class="tag">${esc(c.status)}</span></div>
-        <div class="listing-body">
-          <div class="listing-top"><h3>${esc(c.name)}</h3><span class="chip">${num(c.progress)}%</span></div>
-          <div class="muted small">${esc(c.plot_name)} · ${esc(arDayMonth(c.expected_day))}</div>
-          <div class="progress"><i style="width:${num(c.progress)}%"></i></div>
+    <div class="strip-cards">
+      ${strip.map((s) => `<article class="tile">
+        <div class="tile-thumb"><img src="${esc(s.photo)}" alt="${esc(dv(lang, s.title))}" loading="lazy" /></div>
+        <div class="tile-body">
+          <h3>${esc(dv(lang, s.title))}</h3>
+          <p>${esc(dv(lang, s.sub))}</p>
+          <span class="tile-meta">${esc(dv(lang, s.meta))}</span>
+        </div>
+      </article>`).join('')}
+    </div>
+  </section>
+
+  <section class="section alt">
+    <div class="section-head">
+      <h2>${esc(t('land.cycles_title'))}</h2>
+      <p>${esc(t('land.cycles_sub'))}</p>
+    </div>
+    <div class="cycle-grid">
+      ${crops.map((c) => `<article class="cycle">
+        <div class="cycle-thumb"><img src="${esc(c.photo)}" alt="${esc(dv(lang, c.name))}" loading="lazy" /><span class="chip chip-neutral">${esc(dv(lang, c.status))}</span></div>
+        <div class="cycle-body">
+          <div class="cycle-top"><h3>${esc(dv(lang, c.name))}</h3><span class="muted">${pct(lang, c.progress)}</span></div>
+          <p class="muted">${esc(dv(lang, c.plot_name))} · ${esc(dayMonth(lang, c.expected_day))}</p>
+          <div class="progress"><i style="width:${Number(c.progress) || 0}%"></i></div>
         </div>
       </article>`).join('')}
     </div>
   </section>
 
   <section class="section" id="livestock">
-    <div class="section-head"><h2>المواشي</h2><p>${esc(num(kpis.head))} رأس ماشية موزّعة على حظائر المزرعة، مع مواعيد التطعيم والعلف.</p></div>
+    <div class="section-head">
+      <h2>${esc(t('land.features_title'))}</h2>
+      <p>${esc(t('land.features_sub'))}</p>
+    </div>
     <div class="feature-grid">
-      <div class="feature">${icon('cow', 22)}<h4>متابعة القطعان</h4><p>عدد الرؤوس والحالة الصحية ومواعيد التطعيم لكل حظيرة.</p></div>
-      <div class="feature">${icon('drop', 22)}<h4>جدول الري</h4><p>ري لكل حقل بالمصدر والمدة، وتنبيه لو الشبكة متوقفة.</p></div>
-      <div class="feature">${icon('bug', 22)}<h4>رصد الآفات</h4><p>بلاغ من المشرف الميداني بالصورة ودرجة الإصابة والعلاج.</p></div>
-      <div class="feature">${icon('basket', 22)}<h4>الحصاد والمالية</h4><p>الأطنان والسعر والإيراد لكل محصول، مع مصاريف المزرعة.</p></div>
+      <div class="feature">${icon('cow', 22)}<h4>${esc(t('land.f_herds'))}</h4><p>${esc(t('land.f_herds_p'))}</p></div>
+      <div class="feature">${icon('drop', 22)}<h4>${esc(t('land.f_irrigation'))}</h4><p>${esc(t('land.f_irrigation_p'))}</p></div>
+      <div class="feature">${icon('bug', 22)}<h4>${esc(t('land.f_pests'))}</h4><p>${esc(t('land.f_pests_p'))}</p></div>
+      <div class="feature">${icon('wallet', 22)}<h4>${esc(t('land.f_finance'))}</h4><p>${esc(t('land.f_finance_p'))}</p></div>
     </div>
   </section>
 
-  <section class="section" id="store" style="padding-top:0">
-    <div class="section-head"><h2>المخزن والمدخلات</h2><p>بذور وأسمدة ومبيدات ووقود — مع حد إعادة الطلب لكل صنف.</p></div>
+  <section class="section alt" id="store">
+    <div class="section-head">
+      <h2>${esc(t('land.store_title'))}</h2>
+      <p>${esc(t('land.store_sub'))}</p>
+    </div>
+    <div class="store-card">
+      <div class="table-wrap">
+        <table class="data compact">
+          <thead><tr>
+            <th>${esc(t('inputs.tbl_item'))}</th>
+            <th>${esc(t('inputs.tbl_kind'))}</th>
+            <th>${esc(t('inputs.tbl_qty'))}</th>
+            <th>${esc(t('inputs.tbl_value'))}</th>
+            <th>${esc(t('inputs.tbl_supplier'))}</th>
+          </tr></thead>
+          <tbody>
+            ${inputs.map((i) => `<tr>
+              <td data-label="${esc(t('inputs.tbl_item'))}" class="cell-strong">${esc(dv(lang, i.name))}</td>
+              <td data-label="${esc(t('inputs.tbl_kind'))}">${esc(dv(lang, i.kind))}</td>
+              <td data-label="${esc(t('inputs.tbl_qty'))}">${num(lang, i.qty)} ${esc(dv(lang, i.unit))}</td>
+              <td data-label="${esc(t('inputs.tbl_value'))}">${esc(money(lang, i.value))}</td>
+              <td data-label="${esc(t('inputs.tbl_supplier'))}" class="muted">${esc(dv(lang, i.supplier))}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="store-cta">
+        <p>${esc(t('land.store_sub'))}</p>
+        <a class="btn btn-earth" href="/login">${esc(t('land.store_cta'))}</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>${esc(t('land.ops_title'))}</h2>
+      <p>${esc(t('land.ops_sub'))}</p>
+    </div>
+    <div class="ops-grid">
+      <div class="op">${icon('chart', 22)}<h4>${esc(t('land.op_admin'))}</h4><p>${esc(t('land.op_admin_p'))}</p></div>
+      <div class="op">${icon('drop', 22)}<h4>${esc(t('land.op_field'))}</h4><p>${esc(t('land.op_field_p'))}</p></div>
+      <div class="op">${icon('wallet', 22)}<h4>${esc(t('land.op_owner'))}</h4><p>${esc(t('land.op_owner_p'))}</p></div>
+    </div>
     <div class="cta-band">
       <div>
-        <h2>سجّل كل عملية من الحقل</h2>
-        <p>المشرف الميداني يسجّل الري والتسميد والرش من الموبايل، والإدارة تشوف كل حاجة لحظة بلحظة.</p>
+        <h2>${esc(t('land.band_title'))}</h2>
+        <p>${esc(t('land.band_sub'))}</p>
       </div>
-      <a class="btn btn-cta" href="/login">ابدأ مجانًا</a>
+      <a class="btn btn-earth" href="/login">${esc(t('land.cta_contact'))}</a>
     </div>
   </section>
 
-  <section class="section" id="pricing">
-    <div class="section-head"><h2>الأسعار</h2><p>حسب مساحة المزرعة وعدد الحقول اللي هتديرها.</p></div>
-    <div class="plans">
-      ${plans.map((p, i) => `<div class="plan${i === 1 ? ' plan-featured' : ''}">
-        <h3>${esc(p.name)}</h3>
-        <div class="plan-price">${num(p.price)} <span>ج/شهر</span></div>
-        <ul>${p.items.map((it) => `<li>${esc(it)}</li>`).join('')}</ul>
-        <a class="btn ${i === 1 ? 'btn-cta' : 'btn-outline'} btn-block" href="/login">اختار ${esc(p.name)}</a>
-      </div>`).join('')}
+  <section class="section contact-band">
+    <div>
+      <h2>${esc(t('land.contact_title'))}</h2>
+      <p>${esc(t('land.contact_sub'))}</p>
+    </div>
+    <div class="contact-list">
+      <div>${icon('phone', 18)}<span><b>${esc(t('land.contact_phone'))}</b>${esc(settings.phone)}</span></div>
+      <div>${icon('pin', 18)}<span><b>${esc(t('land.contact_address'))}</b>${esc(dv(lang, settings.address))}</span></div>
     </div>
   </section>
 </main>
-${publicFooter()}`;
-  return doc({ title: 'Farm OS · مزرعتك تحت السيطرة من موبايلك', description: 'نظام إدارة مزرعة بالعربي', body });
+${publicFooter({ t, lang })}`;
+  return doc({
+    lang, t,
+    title: `Farm OS — ${t('land.h1')}`,
+    description: t('land.lead'),
+    body,
+  });
 }

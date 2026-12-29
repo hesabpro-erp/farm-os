@@ -1,8 +1,8 @@
 {
-  "name": "aqar-manager",
+  "name": "farm-os",
   "version": "1.0.0",
   "private": true,
-  "description": "Aqar Manager - Arabic (RTL) property management platform: landing page, dashboard, agent app and client app. Node.js + SQLite, zero dependencies.",
+  "description": "Farm OS - bilingual (Arabic/English) farm management system: landing page, admin dashboard, field supervisor app and owner app. Node.js + SQLite, zero dependencies.",
   "type": "module",
   "engines": {
     "node": ">=22.5"
@@ -11,11 +11,11 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "seed": "node src/seed.js",
-    "reset": "rm -f data/bookly.db data/bookly.db-* && node src/seed.js"
+    "reset": "rm -f data/farm.db data/farm.db-* && node src/seed.js"
   },
   "keywords": [
-    "booking",
-    "appointments",
+    "farm",
+    "agriculture",
     "arabic",
     "rtl",
     "sqlite",
