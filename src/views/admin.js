@@ -8,7 +8,7 @@ function chart(lang, t, series, { height = 260 } = {}) {
     ${series.map((s) => {
       const h = Math.max(6, Math.round((s.value / max) * 100));
       return `<div class="col"><div class="val">${esc(money(lang, s.value))}</div>
-        <div class="bar ${s.alt ? 'alt' : ''}" style="height:${h}%" title="${esc(dayMonth(lang, s.day))} · ${esc(money(lang, s.value))}"></div>
+        <div class="bar" style="height:${h}%" title="${esc(dayMonth(lang, s.day))} · ${esc(money(lang, s.value))}"></div>
         <div class="col-x">${esc(dayMonth(lang, s.day))}</div></div>`;
     }).join('')}
   </div>`;

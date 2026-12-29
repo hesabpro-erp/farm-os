@@ -7,7 +7,7 @@ function revenueChart(lang, t, series) {
   return `<div class="mini-chart" role="img" aria-label="${esc(t('land.chart_note'))}">
     ${series.map((s) => {
       const h = Math.max(12, Math.round((s.value / max) * 100));
-      return `<span class="${s.alt ? 'alt' : ''}" style="height:${h}%" title="${esc(dayMonth(lang, s.day))} · ${esc(money(lang, s.value))}"></span>`;
+      return `<span style="height:${h}%" title="${esc(dayMonth(lang, s.day))} · ${esc(money(lang, s.value))}"></span>`;
     }).join('')}
   </div>`;
 }
