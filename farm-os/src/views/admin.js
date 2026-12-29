@@ -239,7 +239,7 @@ export function inputsPage({ t, lang, user, rows, stats, opts, filters, path }) 
     ${kpi(t, 'inputs.kpi_kinds', num(lang, stats.kinds), 'inputs.kpi_kinds_hint')}
   </div>
   <div class="card">
-    <div class="card-head"><h3>${esc(t('inputs.filter'))}</h3><span class="muted">${num(lang, rows.length)} ${esc(t('inputs.count'))}</span></div>
+    <div class="card-head"><h3>${esc(t('inputs.filter'))}</h3><span class="muted">${num(lang, rows.length)}</span></div>
     <form class="filter-bar" method="get" action="/app/inputs">
       <select name="kind"><option value="">${esc(t('inputs.all_kinds'))}</option>${opts.kinds.map((k) => `<option${filters.kind === k ? ' selected' : ''} value="${esc(k)}">${esc(dv(lang, k))}</option>`).join('')}</select>
       <button class="btn btn-sm" type="submit">${esc(t('common.apply'))}</button>
