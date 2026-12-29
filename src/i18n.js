@@ -41,6 +41,21 @@ export const WEEKDAYS_SHORT = {
 
 const AR = {
   'del.title': 'تأكيد الحذف',
+  'inputs.deleted': 'تم حذف الصنف',
+  'irrigation.deleted': 'تم حذف سجل الري',
+  'pests.deleted': 'تم حذف سجل الآفة',
+  'livestock.deleted': 'تم حذف القطيع',
+  'harvest.deleted': 'تم حذف سجل الحصاد',
+  'finance.deleted': 'تم حذف الحركة',
+
+  'inputs.delete_q': 'حذف صنف المخزن؟',
+  'irrigation.delete_q': 'حذف سجل الري؟',
+  'pests.delete_q': 'حذف سجل الآفة؟',
+  'harvest.delete_q': 'حذف سجل الحصاد؟',
+  'finance.delete_q': 'حذف الحركة المالية؟',
+  'livestock.delete_q': 'حذف القطيع؟',
+  'del.herd_blocked': 'القطيع {name} عليه {n} مهام مرتبطة. اقفلهم أو انقلهم لقطيع تاني الأول.',
+
   'del.lead': 'الحذف نهائي ومش ممكن نرجّعه.',
   'del.yes': 'أيوه، احذف',
   'del.back': 'رجوع',
@@ -538,6 +553,21 @@ const AR = {
 
 const EN = {
   'del.title': 'Confirm delete',
+  'inputs.deleted': 'Item deleted',
+  'irrigation.deleted': 'Irrigation record deleted',
+  'pests.deleted': 'Pest record deleted',
+  'livestock.deleted': 'Herd deleted',
+  'harvest.deleted': 'Harvest record deleted',
+  'finance.deleted': 'Entry deleted',
+
+  'inputs.delete_q': 'Delete this store item?',
+  'irrigation.delete_q': 'Delete this irrigation record?',
+  'pests.delete_q': 'Delete this pest record?',
+  'harvest.delete_q': 'Delete this harvest record?',
+  'finance.delete_q': 'Delete this finance entry?',
+  'livestock.delete_q': 'Delete this herd?',
+  'del.herd_blocked': 'Herd {name} still has {n} linked tasks. Close them or move them to another herd first.',
+
   'del.lead': 'Deleting is permanent and cannot be undone.',
   'del.yes': 'Yes, delete',
   'del.back': 'Back',

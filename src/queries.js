@@ -296,6 +296,17 @@ export function deleteCrop(id) {
   run('DELETE FROM crops WHERE id = ?', id);
 }
 
+export function deleteInput(id) { run('DELETE FROM inputs WHERE id = ?', id); }
+export function deleteIrrigation(id) { run('DELETE FROM irrigation WHERE id = ?', id); }
+export function deletePest(id) { run('DELETE FROM pests WHERE id = ?', id); }
+export function deleteHarvest(id) { run('DELETE FROM harvest WHERE id = ?', id); }
+export function deleteFinance(id) { run('DELETE FROM finance WHERE id = ?', id); }
+
+export function herdDependents(id) {
+  return one('SELECT count(*) AS n FROM tasks WHERE herd_id = ?', id).n;
+}
+export function deleteHerd(id) { run('DELETE FROM herds WHERE id = ?', id); }
+
 export function createTask(input) {
   const n = one('SELECT coalesce(max(id),0) AS m FROM tasks').m;
   let plotId = null;

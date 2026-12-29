@@ -356,6 +356,83 @@ const server = http.createServer(async (req, res) => {
         }
         return sendHtml(res, confirmPage({ t, lang, user, title: t('del.title'), heading: t('del.title'), message: `${t('tasks.delete_q')} — ${task.title}`, action: `/app/tasks/${id}/delete`, ...back }));
       }
+      const inputDelete = pathname.match(/^\/app\/inputs\/(\d+)\/delete$/);
+      if (inputDelete) {
+        const id = Number(inputDelete[1]);
+        const row = one('SELECT * FROM inputs WHERE id = ?', id);
+        const back = { backHref: '/app/inputs', backLabel: t('inputs.title') };
+        if (!row) return sendHtml(res, notFoundPage({ t, lang, user, ...back }), 404);
+        if (req.method === 'POST') {
+          q.deleteInput(id);
+          return redirect(res, '/app/inputs?msg=inputs.deleted');
+        }
+        return sendHtml(res, confirmPage({ t, lang, user, title: t('del.title'), heading: t('del.title'), message: `${t('inputs.delete_q')} — ${row.name}`, action: `/app/inputs/${id}/delete`, ...back }));
+      }
+      const irrigationDelete = pathname.match(/^\/app\/irrigation\/(\d+)\/delete$/);
+      if (irrigationDelete) {
+        const id = Number(irrigationDelete[1]);
+        const row = one('SELECT * FROM irrigation WHERE id = ?', id);
+        const back = { backHref: '/app/irrigation', backLabel: t('irrigation.title') };
+        if (!row) return sendHtml(res, notFoundPage({ t, lang, user, ...back }), 404);
+        if (req.method === 'POST') {
+          q.deleteIrrigation(id);
+          return redirect(res, '/app/irrigation?msg=irrigation.deleted');
+        }
+        return sendHtml(res, confirmPage({ t, lang, user, title: t('del.title'), heading: t('del.title'), message: `${t('irrigation.delete_q')} — ${row.ref}`, action: `/app/irrigation/${id}/delete`, ...back }));
+      }
+      const pestDelete = pathname.match(/^\/app\/pests\/(\d+)\/delete$/);
+      if (pestDelete) {
+        const id = Number(pestDelete[1]);
+        const row = one('SELECT * FROM pests WHERE id = ?', id);
+        const back = { backHref: '/app/pests', backLabel: t('pests.title') };
+        if (!row) return sendHtml(res, notFoundPage({ t, lang, user, ...back }), 404);
+        if (req.method === 'POST') {
+          q.deletePest(id);
+          return redirect(res, '/app/pests?msg=pests.deleted');
+        }
+        return sendHtml(res, confirmPage({ t, lang, user, title: t('del.title'), heading: t('del.title'), message: `${t('pests.delete_q')} — ${row.ref}`, action: `/app/pests/${id}/delete`, ...back }));
+      }
+      const herdDelete = pathname.match(/^\/app\/livestock\/(\d+)\/delete$/);
+      if (herdDelete) {
+        const id = Number(herdDelete[1]);
+        const row = one('SELECT * FROM herds WHERE id = ?', id);
+        const back = { backHref: '/app/livestock', backLabel: t('livestock.title') };
+        if (!row) return sendHtml(res, notFoundPage({ t, lang, user, ...back }), 404);
+        const linked = q.herdDependents(id);
+        if (linked > 0) {
+          const message = t('del.herd_blocked').replace('{name}', row.name).replace('{n}', String(linked));
+          return sendHtml(res, blockedPage({ t, lang, user, message, ...back }), 409);
+        }
+        if (req.method === 'POST') {
+          q.deleteHerd(id);
+          return redirect(res, '/app/livestock?msg=livestock.deleted');
+        }
+        return sendHtml(res, confirmPage({ t, lang, user, title: t('del.title'), heading: t('del.title'), message: `${t('livestock.delete_q')} — ${row.name}`, action: `/app/livestock/${id}/delete`, ...back }));
+      }
+      const harvestDelete = pathname.match(/^\/app\/harvest\/(\d+)\/delete$/);
+      if (harvestDelete) {
+        const id = Number(harvestDelete[1]);
+        const row = one('SELECT * FROM harvest WHERE id = ?', id);
+        const back = { backHref: '/app/harvest', backLabel: t('harvest.title') };
+        if (!row) return sendHtml(res, notFoundPage({ t, lang, user, ...back }), 404);
+        if (req.method === 'POST') {
+          q.deleteHarvest(id);
+          return redirect(res, '/app/harvest?msg=harvest.deleted');
+        }
+        return sendHtml(res, confirmPage({ t, lang, user, title: t('del.title'), heading: t('del.title'), message: `${t('harvest.delete_q')} — ${row.ref}`, action: `/app/harvest/${id}/delete`, ...back }));
+      }
+      const financeDelete = pathname.match(/^\/app\/finance\/(\d+)\/delete$/);
+      if (financeDelete) {
+        const id = Number(financeDelete[1]);
+        const row = one('SELECT * FROM finance WHERE id = ?', id);
+        const back = { backHref: '/app/finance', backLabel: t('finance.title') };
+        if (!row) return sendHtml(res, notFoundPage({ t, lang, user, ...back }), 404);
+        if (req.method === 'POST') {
+          q.deleteFinance(id);
+          return redirect(res, '/app/finance?msg=finance.deleted');
+        }
+        return sendHtml(res, confirmPage({ t, lang, user, title: t('del.title'), heading: t('del.title'), message: `${t('finance.delete_q')} — ${row.ref}`, action: `/app/finance/${id}/delete`, ...back }));
+      }
 
       if (pathname === '/app/inputs') {
         const filters = { kind: url.searchParams.get('kind') || '' };
