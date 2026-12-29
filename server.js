@@ -235,9 +235,9 @@ const server = http.createServer(async (req, res) => {
 
       // fields ------------------------------------------------------------
       if (pathname === '/app/fields' && req.method === 'GET') {
-        const filters = { q: url.searchParams.get('q') || '', crop: url.searchParams.get('crop') || '', status: url.searchParams.get('status') || '', today: todayIso(0), in90: todayIso(90) };
+        const filters = { q: url.searchParams.get('q') || '', crop: url.searchParams.get('crop') || '', status: url.searchParams.get('status') || '', page: url.searchParams.get('p') || '1', today: todayIso(0), in90: todayIso(90) };
         sendHtml(res, admin.fieldsPage({
-          t, lang, user, rows: q.plots(filters), stats: q.plotStats(), opts: q.filterOptions(), filters,
+          t, lang, user, rows: q.plots(filters, lang), stats: q.plotStats(), opts: q.filterOptions(), filters,
           flash, error, openForm: url.searchParams.get('new') === '1', path: pagePath,
         }));
         return;
@@ -320,10 +320,10 @@ const server = http.createServer(async (req, res) => {
 
       // tasks -------------------------------------------------------------
       if (pathname === '/app/tasks' && req.method === 'GET') {
-        const filters = { q: url.searchParams.get('q') || '', kind: url.searchParams.get('kind') || '', status: url.searchParams.get('status') || '' };
+        const filters = { q: url.searchParams.get('q') || '', kind: url.searchParams.get('kind') || '', status: url.searchParams.get('status') || '', page: url.searchParams.get('p') || '1' };
         const opts = { kinds: q.filterOptions().kinds, statuses: ['مفتوح', 'قيد التنفيذ', 'منجز'] };
         sendHtml(res, admin.tasksPage({
-          t, lang, user, rows: q.tasks(filters), stats: { ...q.taskStats(), today: todayIso(0) }, opts, filters,
+          t, lang, user, rows: q.tasks(filters, lang), stats: { ...q.taskStats(), today: todayIso(0) }, opts, filters,
           plots: q.plots(), herds: q.herds(), staff: q.staffList(), flash, error, path: pagePath,
         }));
         return;
@@ -435,7 +435,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (pathname === '/app/inputs') {
-        const filters = { kind: url.searchParams.get('kind') || '' };
+        const filters = { kind: url.searchParams.get('kind') || '', page: url.searchParams.get('p') || '1' };
         const opts = { kinds: all('SELECT DISTINCT kind AS v FROM inputs ORDER BY v').map((r) => r.v) };
         sendHtml(res, admin.inputsPage({ t, lang, user, rows: q.inputs(filters), stats: q.inputStats(), opts, filters, path: pagePath }));
         return;
@@ -445,7 +445,7 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       if (pathname === '/app/pests') {
-        const filters = { severity: url.searchParams.get('severity') || '' };
+        const filters = { severity: url.searchParams.get('severity') || '', page: url.searchParams.get('p') || '1' };
         sendHtml(res, admin.pestsPage({
           t, lang, user, rows: q.pests(filters), stats: q.pestStats(),
           opts: { severities: ['منخفض', 'متوسط', 'مرتفع'] }, filters, path: pagePath,
@@ -457,13 +457,13 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       if (pathname === '/app/harvest') {
-        const filters = { crop: url.searchParams.get('crop') || '' };
+        const filters = { crop: url.searchParams.get('crop') || '', page: url.searchParams.get('p') || '1' };
         const opts = { crops: all('SELECT DISTINCT crop AS v FROM harvest ORDER BY v').map((r) => r.v) };
         sendHtml(res, admin.harvestPage({ t, lang, user, rows: q.harvest(filters), stats: q.harvestStats(), opts, filters, path: pagePath }));
         return;
       }
       if (pathname === '/app/finance') {
-        sendHtml(res, admin.financePage({ t, lang, user, data: q.finance(), path: pagePath }));
+        sendHtml(res, admin.financePage({ t, lang, user, data: q.finance(), filters: { page: url.searchParams.get('p') || '1' }, path: pagePath }));
         return;
       }
       if (pathname === '/app/reports') {

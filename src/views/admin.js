@@ -1,6 +1,8 @@
-import { adminShell, esc, icon, kpi, td, confirmForm, statusChip } from './layout.js';
+import { adminShell, esc, icon, kpi, td, confirmForm, statusChip, pager } from './layout.js';
 import { num, num1, money, dayMonth, weekday, monthLabel, pct } from '../format.js';
 import { dv } from '../i18n.js';
+import { shown } from '../search.js';
+import { pageOf } from '../pager.js';
 
 function chart(lang, t, series, { height = 260 } = {}) {
   const max = Math.max(...series.map((s) => s.value), 1);
@@ -63,6 +65,7 @@ export function dashboardPage({ t, lang, user, kpis, series, strip, tasks, flash
 }
 
 export function fieldsPage({ t, lang, user, rows, stats, opts, filters, flash, error, openForm = false, path }) {
+  const plots = pageOf(rows, filters.page, 40);
   const content = `
   <div class="kpi-grid four">
     ${kpi(t, 'fields.kpi_total', num(lang, stats.total), '')}
@@ -91,7 +94,7 @@ export function fieldsPage({ t, lang, user, rows, stats, opts, filters, flash, e
   </details>
 
   <div class="card">
-    <div class="card-head"><h3>${esc(t('fields.filter'))}</h3><span class="muted">${num(lang, rows.length)} ${esc(t('fields.count'))}</span></div>
+    <div class="card-head"><h3>${esc(t('fields.filter'))}</h3><span class="muted">${num(lang, plots.rows.length)}${plots.rows.length < plots.total ? ` ${esc(t('common.of'))} ${num(lang, plots.total)}` : ''}</span></div>
     <form class="filter-bar" method="get" action="/app/fields">
       <input name="q" value="${esc(filters.q)}" placeholder="${esc(t('fields.search_ph'))}" />
       <select name="crop"><option value="">${esc(t('fields.all_crops'))}</option>${opts.crops.map((c) => `<option${filters.crop === c ? ' selected' : ''} value="${esc(c)}">${esc(dv(lang, c))}</option>`).join('')}</select>
@@ -114,7 +117,7 @@ export function fieldsPage({ t, lang, user, rows, stats, opts, filters, flash, e
         <a class="btn btn-sm btn-quiet" href="/app/fields/${p.id}/delete">${esc(t('common.delete'))}</a>
       </div>
     </article>`).join('')}
-  </div>` : `<div class="empty-state">${icon('leaf', 26)}<p>${esc(t('fields.empty'))}</p></div>`}`;
+  </div>${pager({ t, lang, path: '/app/fields', filters, page: plots.page, pages: plots.pages })}` : `<div class="empty-state">${icon('leaf', 26)}<p>${esc(filters.q ? t('common.no_match').replace('{q}', filters.q) : t('fields.empty'))}</p></div>`}`;
   return adminShell({ t, lang, user, title: t('fields.title'), active: '/app/fields', content, flash, error, path });
 }
 
@@ -159,6 +162,7 @@ export function cropsPage({ t, lang, user, rows, stats, plots, flash, error, pat
 }
 
 export function tasksPage({ t, lang, user, rows, stats, opts, filters, plots, herds, staff, flash, error, path }) {
+  const taskList = pageOf(rows, filters.page, 80);
   const content = `
   <div class="kpi-grid four">
     ${kpi(t, 'tasks.kpi_total', num(lang, stats.total), '')}
@@ -190,7 +194,7 @@ export function tasksPage({ t, lang, user, rows, stats, opts, filters, plots, he
   </details>
 
   <div class="card">
-    <div class="card-head"><h3>${esc(t('tasks.filter'))}</h3><span class="muted">${num(lang, rows.length)} ${esc(t('tasks.count'))}</span></div>
+    <div class="card-head"><h3>${esc(t('tasks.filter'))}</h3><span class="muted">${num(lang, taskList.rows.length)}${taskList.rows.length < taskList.total ? ` ${esc(t('common.of'))} ${num(lang, taskList.total)}` : ''}</span></div>
     <form class="filter-bar" method="get" action="/app/tasks">
       <input name="q" value="${esc(filters.q)}" placeholder="${esc(t('tasks.search_ph'))}" />
       <select name="kind"><option value="">${esc(t('tasks.all_kinds'))}</option>${opts.kinds.map((k) => `<option${filters.kind === k ? ' selected' : ''} value="${esc(k)}">${esc(dv(lang, k))}</option>`).join('')}</select>
@@ -198,7 +202,7 @@ export function tasksPage({ t, lang, user, rows, stats, opts, filters, plots, he
       <button class="btn btn-sm" type="submit">${esc(t('common.apply'))}</button>
       <a class="btn btn-sm btn-quiet" href="/app/tasks">${esc(t('common.reset'))}</a>
     </form>
-    <div class="table-wrap">
+    ${taskList.rows.length ? `<div class="table-wrap">
       <table class="data">
         <thead><tr>
           <th>${esc(t('tasks.tbl_ref'))}</th>
@@ -221,7 +225,7 @@ export function tasksPage({ t, lang, user, rows, stats, opts, filters, plots, he
           ${td(t('common.actions'), `<a class="btn btn-sm btn-quiet" href="/app/tasks/${x.id}/delete">${esc(t('common.delete'))}</a>`, 'ta-end')}
         </tr>`).join('')}</tbody>
       </table>
-    </div>
+    </div>${pager({ t, lang, path: '/app/tasks', filters, page: taskList.page, pages: taskList.pages })}` : `<div class="empty-state">${icon('sprout', 26)}<p>${esc(filters.q ? t('common.no_match').replace('{q}', filters.q) : t('tasks.empty'))}</p></div>`}
   </div>`;
   return adminShell({ t, lang, user, title: t('tasks.title'), active: '/app/tasks', content, flash, error, path });
 }
@@ -310,6 +314,7 @@ export function irrigationPage({ t, lang, user, rows, stats, path }) {
 }
 
 export function pestsPage({ t, lang, user, rows, stats, opts, filters, path }) {
+  const pestList = pageOf(rows, filters.page, 40);
   const content = `
   <div class="kpi-grid four">
     ${kpi(t, 'pests.kpi_total', num(lang, stats.total), 'pests.kpi_total_hint')}
@@ -318,7 +323,7 @@ export function pestsPage({ t, lang, user, rows, stats, opts, filters, path }) {
     ${kpi(t, 'pests.kpi_treated', num(lang, stats.treated), 'pests.kpi_treated_hint')}
   </div>
   <div class="card">
-    <div class="card-head"><h3>${esc(t('pests.filter'))}</h3><span class="muted">${num(lang, rows.length)} ${esc(t('pests.count'))}</span></div>
+    <div class="card-head"><h3>${esc(t('pests.filter'))}</h3><span class="muted">${num(lang, pestList.rows.length)}${pestList.rows.length < pestList.total ? ` ${esc(t('common.of'))} ${num(lang, pestList.total)}` : ''}</span></div>
     <form class="filter-bar" method="get" action="/app/pests">
       <select name="severity"><option value="">${esc(t('pests.all_sev'))}</option>${opts.severities.map((s) => `<option${filters.severity === s ? ' selected' : ''} value="${esc(s)}">${esc(dv(lang, s))}</option>`).join('')}</select>
       <button class="btn btn-sm" type="submit">${esc(t('common.apply'))}</button>
@@ -336,7 +341,7 @@ export function pestsPage({ t, lang, user, rows, stats, opts, filters, path }) {
           <th>${esc(t('pests.tbl_status'))}</th>
           <th class="ta-end">${esc(t('common.actions'))}</th>
         </tr></thead>
-        <tbody>${rows.map((p) => `<tr>
+        <tbody>${pestList.rows.map((p) => `<tr>
           ${td(t('pests.tbl_ref'), `<span class="cell-strong"><bdi>${esc(p.ref)}</bdi></span>`)}
           ${td(t('pests.tbl_plot'), `${esc(dv(lang, p.plot_name))}<div class="muted small">${esc(dv(lang, p.crop))}</div>`)}
           ${td(t('pests.tbl_pest'), esc(dv(lang, p.pest)))}
@@ -348,6 +353,7 @@ export function pestsPage({ t, lang, user, rows, stats, opts, filters, path }) {
         </tr>`).join('')}</tbody>
       </table>
     </div>
+    ${pager({ t, lang, path: '/app/pests', filters, page: pestList.page, pages: pestList.pages })}
   </div>`;
   return adminShell({ t, lang, user, title: t('pests.title'), active: '/app/pests', content, path });
 }
@@ -375,6 +381,7 @@ export function livestockPage({ t, lang, user, rows, stats, path }) {
 }
 
 export function harvestPage({ t, lang, user, rows, stats, opts, filters, path }) {
+  const harvestList = pageOf(rows, filters.page, 40);
   const content = `
   <div class="kpi-grid four">
     ${kpi(t, 'harvest.kpi_month', `${num1(lang, stats.tonsMonth)}`, 'harvest.kpi_month_hint')}
@@ -383,7 +390,7 @@ export function harvestPage({ t, lang, user, rows, stats, opts, filters, path })
     ${kpi(t, 'harvest.kpi_price', money(lang, stats.avgPrice), 'harvest.kpi_price_hint')}
   </div>
   <div class="card">
-    <div class="card-head"><h3>${esc(t('harvest.filter'))}</h3><span class="muted">${num(lang, rows.length)} ${esc(t('harvest.count'))}</span></div>
+    <div class="card-head"><h3>${esc(t('harvest.filter'))}</h3><span class="muted">${num(lang, harvestList.rows.length)}${harvestList.rows.length < harvestList.total ? ` ${esc(t('common.of'))} ${num(lang, harvestList.total)}` : ''}</span></div>
     <form class="filter-bar" method="get" action="/app/harvest">
       <select name="crop"><option value="">${esc(t('harvest.all_crops'))}</option>${opts.crops.map((c) => `<option${filters.crop === c ? ' selected' : ''} value="${esc(c)}">${esc(dv(lang, c))}</option>`).join('')}</select>
       <button class="btn btn-sm" type="submit">${esc(t('common.apply'))}</button>
@@ -402,7 +409,7 @@ export function harvestPage({ t, lang, user, rows, stats, opts, filters, path })
           <th>${esc(t('harvest.tbl_status'))}</th>
           <th class="ta-end">${esc(t('common.actions'))}</th>
         </tr></thead>
-        <tbody>${rows.map((h) => `<tr>
+        <tbody>${harvestList.rows.map((h) => `<tr>
           ${td(t('harvest.tbl_ref'), `<span class="cell-strong"><bdi>${esc(h.ref)}</bdi></span>`)}
           ${td(t('harvest.tbl_crop'), esc(dv(lang, h.crop)))}
           ${td(t('harvest.tbl_plot'), esc(dv(lang, h.plot_name)), 'muted')}
@@ -415,11 +422,13 @@ export function harvestPage({ t, lang, user, rows, stats, opts, filters, path })
         </tr>`).join('')}</tbody>
       </table>
     </div>
+    ${pager({ t, lang, path: '/app/harvest', filters, page: harvestList.page, pages: harvestList.pages })}
   </div>`;
   return adminShell({ t, lang, user, title: t('harvest.title'), active: '/app/harvest', content, path });
 }
 
-export function financePage({ t, lang, user, data, path }) {
+export function financePage({ t, lang, user, data, filters = {}, path }) {
+  const ledger = pageOf(data.rows, filters.page, 40);
   const content = `
   <div class="kpi-grid four">
     ${kpi(t, 'finance.kpi_revenue', money(lang, data.revenue), 'finance.kpi_revenue_hint')}
@@ -428,7 +437,7 @@ export function financePage({ t, lang, user, data, path }) {
     ${kpi(t, 'finance.kpi_month', money(lang, data.monthRevenue - data.monthExpense), 'finance.kpi_month_hint')}
   </div>
   <div class="card">
-    <div class="card-head"><h3>${esc(t('finance.title'))}</h3><span class="muted">${num(lang, data.rows.length)} ${esc(t('finance.count'))}</span></div>
+    <div class="card-head"><h3>${esc(t('finance.title'))}</h3><span class="muted">${num(lang, ledger.rows.length)}${ledger.rows.length < ledger.total ? ` ${esc(t('common.of'))} ${num(lang, ledger.total)}` : ''}</span></div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr>
@@ -440,7 +449,7 @@ export function financePage({ t, lang, user, data, path }) {
           <th>${esc(t('finance.tbl_note'))}</th>
           <th class="ta-end">${esc(t('common.actions'))}</th>
         </tr></thead>
-        <tbody>${data.rows.map((f) => `<tr>
+        <tbody>${ledger.rows.map((f) => `<tr>
           ${td(t('finance.tbl_ref'), `<span class="cell-strong"><bdi>${esc(f.ref)}</bdi></span>`)}
           ${td(t('finance.tbl_kind'), statusChip(t, lang, f.kind))}
           ${td(t('finance.tbl_cat'), esc(dv(lang, f.category)))}
@@ -451,6 +460,7 @@ export function financePage({ t, lang, user, data, path }) {
         </tr>`).join('')}</tbody>
       </table>
     </div>
+    ${pager({ t, lang, path: '/app/finance', filters, page: ledger.page, pages: ledger.pages })}
   </div>`;
   return adminShell({ t, lang, user, title: t('finance.title'), active: '/app/finance', content, path });
 }

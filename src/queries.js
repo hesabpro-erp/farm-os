@@ -1,5 +1,6 @@
 import { all, one, run, db, getSetting } from './db.js';
 import { todayIso } from './format.js';
+import { search } from './search.js';
 
 export function kpis() {
   const area = one('SELECT coalesce(sum(area),0) AS s FROM plots').s;
@@ -34,14 +35,14 @@ export function plotStats() {
   };
 }
 
-export function plots(filters = {}) {
+export function plots(filters = {}, lang = 'ar') {
   const where = [];
   const params = [];
-  if (filters.q) { where.push('(name LIKE ? OR crop LIKE ? OR code LIKE ?)'); params.push(`%${filters.q}%`, `%${filters.q}%`, `%${filters.q}%`); }
   if (filters.crop) { where.push('crop = ?'); params.push(filters.crop); }
   if (filters.status) { where.push('status = ?'); params.push(filters.status); }
-  return all(`SELECT p.*, (SELECT count(*) FROM tasks t WHERE t.plot_id = p.id AND t.status <> 'منجز') AS open_tasks
+  const rows = all(`SELECT p.*, (SELECT count(*) FROM tasks t WHERE t.plot_id = p.id AND t.status <> 'منجز') AS open_tasks
     FROM plots p ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY p.area DESC`, ...params);
+  return search(rows, filters.q, lang, (p) => [p.code, p.name, p.crop, p.status, p.soil, p.irrigation, p.area, p.open_tasks]);
 }
 
 export function filterOptions() {
@@ -65,15 +66,15 @@ export function cropStats() {
   };
 }
 
-export function tasks(filters = {}) {
+export function tasks(filters = {}, lang = 'ar') {
   const where = [];
   const params = [];
   if (filters.status) { where.push('t.status = ?'); params.push(filters.status); }
   if (filters.kind) { where.push('t.kind = ?'); params.push(filters.kind); }
-  if (filters.q) { where.push('(t.title LIKE ? OR t.ref LIKE ?)'); params.push(`%${filters.q}%`, `%${filters.q}%`); }
-  return all(`SELECT t.*, p.name AS plot_name, h.name AS herd_name, s.name AS staff_name, s.photo AS staff_photo
+  const rows = all(`SELECT t.*, p.name AS plot_name, h.name AS herd_name, s.name AS staff_name, s.photo AS staff_photo
     FROM tasks t LEFT JOIN plots p ON p.id = t.plot_id LEFT JOIN herds h ON h.id = t.herd_id JOIN staff s ON s.id = t.staff_id
-    ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY t.status = 'منجز', t.due_day ASC LIMIT 80`, ...params);
+    ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY t.status = 'منجز', t.due_day ASC`, ...params);
+  return search(rows, filters.q, lang, (x) => [x.ref, x.title, x.plot_name, x.herd_name, x.staff_name, x.kind, x.priority, x.status, x.due_day]);
 }
 
 export function taskStats() {
@@ -121,7 +122,7 @@ export function pests(filters = {}) {
   const params = [];
   if (filters.severity) { where.push('ps.severity = ?'); params.push(filters.severity); }
   return all(`SELECT ps.*, p.name AS plot_name, p.crop FROM pests ps JOIN plots p ON p.id = ps.plot_id
-    ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY ps.found_day DESC LIMIT 40`, ...params);
+    ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY ps.found_day DESC`, ...params);
 }
 
 export function pestStats() {
@@ -151,7 +152,7 @@ export function harvest(filters = {}) {
   const params = [];
   if (filters.crop) { where.push('h.crop = ?'); params.push(filters.crop); }
   return all(`SELECT h.*, p.name AS plot_name, p.code AS plot_code FROM harvest h JOIN plots p ON p.id = h.plot_id
-    ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY h.day DESC LIMIT 40`, ...params);
+    ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY h.day DESC`, ...params);
 }
 
 export function harvestStats() {
@@ -166,7 +167,7 @@ export function harvestStats() {
 
 export function finance() {
   const month = todayIso(0).slice(0, 7);
-  const rows = all('SELECT * FROM finance ORDER BY day DESC LIMIT 40');
+  const rows = all('SELECT * FROM finance ORDER BY day DESC');
   const revenue = one("SELECT coalesce(sum(amount),0) AS s FROM finance WHERE kind='إيراد'").s;
   const expense = one("SELECT coalesce(sum(amount),0) AS s FROM finance WHERE kind='مصروف'").s;
   const monthRevenue = one("SELECT coalesce(sum(amount),0) AS s FROM finance WHERE kind='إيراد' AND substr(day,1,7)=?", month).s;
