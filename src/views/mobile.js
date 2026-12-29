@@ -22,10 +22,11 @@ function mShell({ sub, body, role }) {
 export function fieldApp({ staff, mine, totals, flash }) {
   const body = `
   <div class="m-kpi">
-    <div><b>${num(totals.all)}</b><span>مهمة</span></div>
-    <div><b>${num(mine.length)}</b><span>مهامك</span></div>
-    <div><b>${num(totals.open)}</b><span>مفتوحة</span></div>
+    <div><b>${num(totals.all)}</b><span>مهمة بالمزرعة</span></div>
+    <div><b>${num(mine.length)}</b><span>مهامك المفتوحة</span></div>
+    <div><b>${num(totals.open)}</b><span>غير منجزة بالمزرعة</span></div>
   </div>
+  <div class="muted small" style="padding:0 4px 6px">مهام ${esc(staff.name)} — ${esc(staff.area)} · ${esc(staff.role)}</div>
   ${flash ? `<div class="alert alert-ok">${esc(flash)}</div>` : ''}
   <div class="m-list-title">مهام النهاردة</div>
   ${mine.map((t) => `<div class="m-row">
