@@ -1,5 +1,5 @@
 import { adminShell, esc, icon, kpi, td, confirmForm, statusChip, pager } from './layout.js';
-import { num, num1, money, dayMonth, weekday, monthLabel, pct } from '../format.js';
+import { num, num1, money, dayMonth, weekday, monthLabel, pct, arCount } from '../format.js';
 import { dv } from '../i18n.js';
 import { shown } from '../search.js';
 import { pageOf } from '../pager.js';
@@ -111,7 +111,7 @@ export function fieldsPage({ t, lang, user, rows, stats, opts, filters, flash, e
         <div class="listing-top"><h3>${esc(dv(lang, p.name))}</h3>${statusChip(t, lang, p.status)}</div>
         <div class="muted small"><bdi>${esc(p.code)}</bdi> · ${num1(lang, p.area)} ${esc(t('land.kpi_area'))} · ${esc(dv(lang, p.soil))} · ${esc(dv(lang, p.irrigation))}</div>
         <div class="listing-foot">
-          <span class="muted">${num(lang, p.open_tasks)} ${esc(t('fields.open_tasks'))}</span>
+          <span class="muted">${lang === 'en' ? `${num(lang, p.open_tasks)} ${esc(t('fields.open_tasks'))}` : esc(arCount(p.open_tasks, 'مهمة مفتوحة', 'مهمتان مفتوحتان', 'مهام مفتوحة', 'مهمة مفتوحة'))}</span>
           <b>${esc(t('fields.harvest_on'))} ${esc(dayMonth(lang, p.harvest_day))}</b>
         </div>
         <a class="btn btn-sm btn-quiet" href="/app/fields/${p.id}/delete">${esc(t('common.delete'))}</a>
@@ -565,7 +565,7 @@ export function adminPage({ t, lang, user, accounts, staff, settings, flash, err
   </details>
 
   <div class="card">
-    <div class="card-head"><h3>${esc(t('admin.accounts'))}</h3><span class="muted">${num(lang, accounts.length)} ${esc(t('admin.accounts_hint'))}</span></div>
+    <div class="card-head"><h3>${esc(t('admin.accounts'))}</h3><span class="muted">${lang === 'en' ? `${num(lang, accounts.length)} ${esc(t('admin.accounts_hint'))}` : esc(arCount(accounts.length, 'حساب', 'حسابان', 'حسابات', 'حساب'))}</span></div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr>
